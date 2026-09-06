@@ -199,25 +199,30 @@ class ConcreteSlipsScreen extends StatelessWidget {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Row(
-                        children: [
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                            decoration: BoxDecoration(
-                              color: AppTheme.primarySky.withValues(alpha: 0.15),
-                              borderRadius: BorderRadius.circular(8),
+                      Expanded(
+                        child: Row(
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                              decoration: BoxDecoration(
+                                color: AppTheme.primarySky.withValues(alpha: 0.15),
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              child: Text(
+                                slip.concreteClass,
+                                style: const TextStyle(fontWeight: FontWeight.w900, color: AppTheme.primarySky, fontSize: 13),
+                              ),
                             ),
-                            child: Text(
-                              slip.concreteClass,
-                              style: const TextStyle(fontWeight: FontWeight.w900, color: AppTheme.primarySky, fontSize: 13),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                slip.slipNo,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: Colors.white),
+                              ),
                             ),
-                          ),
-                          const SizedBox(width: 8),
-                          Text(
-                            slip.slipNo,
-                            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: Colors.white),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),

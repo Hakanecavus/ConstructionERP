@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import '../core/responsive/adaptive_layout.dart';
 import '../core/theme/app_theme.dart';
 import '../providers/auth_provider.dart';
+import '../providers/field_data_provider.dart';
 import 'concrete_slips_screen.dart';
 import 'hse_inspections_screen.dart';
 import 'material_requisitions_screen.dart';
@@ -146,6 +147,16 @@ class FieldOverviewTab extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final user = Provider.of<AuthProvider>(context).currentUser;
+    final fieldData = Provider.of<FieldDataProvider>(context);
+
+    double totalConcreteM3 = fieldData.concreteSlips.fold(0.0, (sum, s) => sum + s.volumeM3);
+    int concreteCount = fieldData.concreteSlips.length;
+
+    final openHseList = fieldData.hseInspections.where((h) => h.status == 'OPEN').toList();
+    int openHseCount = openHseList.length;
+
+    final pendingReqs = fieldData.materialRequisitions.where((m) => m.status == 'PENDING').toList();
+    int pendingReqCount = pendingReqs.length;
 
     return Scaffold(
       appBar: AppBar(
@@ -153,19 +164,24 @@ class FieldOverviewTab extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              user?.fullName ?? 'Hakan Emre Çavuş',
+              user?.fullName ?? 'Saha Kullanıcısı',
               style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900),
             ),
             Text(
-              '🏗️ Çavuş İnşaat Şantiyesi (1. Etap) • ${user?.groupRole ?? "Saha Mühendisi"}',
+              '🏗️ Çavuş İnşaat Şantiyesi • ${user?.groupRole ?? "Saha Yetkilisi"}',
               style: const TextStyle(fontSize: 11, color: Color(0xFF94A3B8), fontWeight: FontWeight.w600),
             ),
           ],
         ),
         actions: [
           IconButton(
-            icon: const Icon(Icons.notifications_active_outlined, color: AppTheme.primarySky),
-            onPressed: () {},
+            icon: const Icon(Icons.refresh_rounded, color: AppTheme.primarySky),
+            onPressed: () {
+              final auth = Provider.of<AuthProvider>(context, listen: false);
+              if (auth.currentUser != null) {
+                fieldData.fetchFieldData('http://127.0.0.1:3001', auth.currentUser!.token);
+              }
+            },
           ),
           IconButton(
             icon: const Icon(Icons.logout_rounded, color: Colors.redAccent),
@@ -194,29 +210,29 @@ class FieldOverviewTab extends StatelessWidget {
                   children: [
                     _buildMetricCard(
                       title: 'BUGÜNKÜ BETON',
-                      value: '24.5 m³',
-                      subtitle: '2 İrsaliye Döküldü',
+                      value: '${totalConcreteM3.toStringAsFixed(1)} m³',
+                      subtitle: concreteCount > 0 ? '$concreteCount İrsaliye Döküldü' : 'İrsaliye Yok',
                       icon: Icons.local_shipping_rounded,
                       color: AppTheme.primarySky,
                     ),
                     _buildMetricCard(
                       title: 'AÇIK İSG İHLALİ',
-                      value: '1 Kayıt',
-                      subtitle: 'Kaya Kalıp & İskele',
+                      value: '$openHseCount Kayıt',
+                      subtitle: openHseCount > 0 ? openHseList.first.assignedSubcontractor : 'Açık İhlal Yok',
                       icon: Icons.warning_amber_rounded,
                       color: AppTheme.warningAmber,
                     ),
                     _buildMetricCard(
                       title: 'MALZEME TALEBİ',
-                      value: '2 Bekleyen',
-                      subtitle: 'Demir & Plywood',
+                      value: '$pendingReqCount Bekleyen',
+                      subtitle: fieldData.materialRequisitions.isNotEmpty ? fieldData.materialRequisitions.first.itemTitle : 'Talep Yok',
                       icon: Icons.inventory_2_rounded,
                       color: AppTheme.primaryIndigo,
                     ),
                     _buildMetricCard(
                       title: 'SAHA PERSONELİ',
-                      value: '18 Kişi',
-                      subtitle: 'Puantaj Tamamlandı',
+                      value: '${fieldData.personnelCount} Kişi',
+                      subtitle: fieldData.personnelCount > 0 ? 'Puantaj Kayıtlı' : 'Personel Bekleniyor',
                       icon: Icons.groups_rounded,
                       color: AppTheme.successGreen,
                     ),
@@ -277,33 +293,64 @@ class FieldOverviewTab extends StatelessWidget {
             const SizedBox(height: 20),
 
             const Text(
-              '📌 Bugünkü Saha Aktivite Özeti',
+              '📌 Saha Aktivite Özeti',
               style: TextStyle(fontSize: 15, fontWeight: FontWeight.w900, color: Colors.white),
             ),
             const SizedBox(height: 10),
 
             // RECENT ACTIVITY LIST
-            _buildActivityItem(
-              icon: Icons.local_shipping_rounded,
-              color: AppTheme.primarySky,
-              title: 'IRS-2026-089 Fişli Beton Döküldü',
-              subtitle: '12.5 m³ C35 Beton • Blok A - 3. Kat Tabliye',
-              time: '14:30',
-            ),
-            _buildActivityItem(
-              icon: Icons.warning_amber_rounded,
-              color: AppTheme.warningAmber,
-              title: 'Yeni İSG Tehlike Kaydı Açıldı',
-              subtitle: 'İskele Bağlantı Takozu Eksik • Kaya Kalıp & İskele A.Ş.',
-              time: '11:15',
-            ),
-            _buildActivityItem(
-              icon: Icons.inventory_2_rounded,
-              color: AppTheme.primaryIndigo,
-              title: 'Demir Malzeme Talebi Girildi',
-              subtitle: '25 Ton Ø16 S420 Demir • Acil Durum',
-              time: '09:45',
-            ),
+            if (fieldData.concreteSlips.isEmpty && fieldData.hseInspections.isEmpty && fieldData.materialRequisitions.isEmpty)
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(20),
+                decoration: BoxDecoration(
+                  color: AppTheme.cardDark,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: AppTheme.cardDarkBorder),
+                ),
+                child: const Column(
+                  children: [
+                    Icon(Icons.info_outline_rounded, color: Color(0xFF64748B), size: 36),
+                    SizedBox(height: 10),
+                    Text(
+                      'Sistemde henüz saha kaydı bulunmamaktadır.',
+                      style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 13),
+                    ),
+                    SizedBox(height: 4),
+                    Text(
+                      'Ekran altındaki sekmelerden yeni Beton İrsaliyesi, İSG Tespiti veya Malzeme Talebi oluşturabilirsiniz.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(color: Color(0xFF94A3B8), fontSize: 11),
+                    ),
+                  ],
+                ),
+              )
+            else ...[
+              for (var slip in fieldData.concreteSlips.take(3))
+                _buildActivityItem(
+                  icon: Icons.local_shipping_rounded,
+                  color: AppTheme.primarySky,
+                  title: '${slip.slipNo} Fişli Beton Döküldü',
+                  subtitle: '${slip.volumeM3} m³ ${slip.concreteClass} Beton • ${slip.castingLocation}',
+                  time: slip.date,
+                ),
+              for (var hse in fieldData.hseInspections.take(3))
+                _buildActivityItem(
+                  icon: Icons.warning_amber_rounded,
+                  color: AppTheme.warningAmber,
+                  title: hse.title,
+                  subtitle: '${hse.location} • ${hse.assignedSubcontractor}',
+                  time: hse.date,
+                ),
+              for (var mat in fieldData.materialRequisitions.take(3))
+                _buildActivityItem(
+                  icon: Icons.inventory_2_rounded,
+                  color: AppTheme.primaryIndigo,
+                  title: '${mat.itemTitle} Talebi',
+                  subtitle: '${mat.quantity} • ${mat.requestedBy}',
+                  time: mat.date,
+                ),
+            ],
           ],
         ),
       ),

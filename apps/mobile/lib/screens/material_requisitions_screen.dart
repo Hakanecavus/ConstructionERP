@@ -190,9 +190,14 @@ class MaterialRequisitionsScreen extends StatelessWidget {
                         'Miktar: ${req.quantity}',
                         style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: AppTheme.primaryIndigo),
                       ),
-                      Text(
-                        'Talep Eden: ${req.requestedBy}',
-                        style: const TextStyle(fontSize: 11, color: Color(0xFF94A3B8)),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          'Talep Eden: ${req.requestedBy}',
+                          textAlign: TextAlign.right,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontSize: 11, color: Color(0xFF94A3B8)),
+                        ),
                       ),
                     ],
                   ),
