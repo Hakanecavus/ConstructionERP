@@ -22,9 +22,9 @@ class UserModel {
   factory UserModel.fromJson(Map<String, dynamic> json, {String tenantSlug = 'carpan-insaat', String token = ''}) {
     return UserModel(
       id: json['id'] ?? 'user-me',
-      fullName: json['fullName'] ?? json['name'] ?? 'Hakan Emre Çavuş',
-      email: json['email'] ?? 'hakanecavus@gmail.com',
-      phone: json['phone'] ?? '0532 000 00 00',
+      fullName: json['fullName'] ?? json['name'] ?? 'Saha Yetkilisi',
+      email: json['email'] ?? 'kullanici@sirket.com',
+      phone: json['phone'] ?? '',
       role: json['role'] ?? 'SUPER_ADMIN',
       groupRole: json['groupRole'] ?? json['roleTitle'] ?? 'Sistem Yöneticisi (IT Admin)',
       tenantSlug: tenantSlug,

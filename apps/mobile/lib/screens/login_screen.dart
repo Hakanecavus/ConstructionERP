@@ -13,8 +13,8 @@ class LoginScreen extends StatefulWidget {
 
 class _LoginScreenState extends State<LoginScreen> {
   final _urlController = TextEditingController(text: 'http://cavus-insaat.lvh.me:3000/');
-  final _emailController = TextEditingController(text: 'hakanecavus@gmail.com');
-  final _passwordController = TextEditingController(text: 'password123');
+  final _emailController = TextEditingController(text: '');
+  final _passwordController = TextEditingController(text: '');
 
   String _extractSubdomain(String input) {
     String text = input.trim().toLowerCase();
@@ -159,7 +159,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         keyboardType: TextInputType.emailAddress,
                         style: const TextStyle(fontSize: 14),
                         decoration: const InputDecoration(
-                          hintText: 'hakanecavus@gmail.com',
+                          hintText: 'kullanici@sirket.com',
                           prefixIcon: Icon(Icons.person_outline_rounded, color: Color(0xFF94A3B8), size: 20),
                         ),
                       ),

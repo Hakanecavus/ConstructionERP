@@ -25,9 +25,9 @@ class AuthProvider extends ChangeNotifier {
     _selectedTenantSlug = tenantSlug.isNotEmpty ? tenantSlug : 'cavus-insaat';
     _currentUser = UserModel(
       id: 'user-me',
-      fullName: 'Hakan Emre Çavuş',
-      email: email.isNotEmpty ? email : 'hakanecavus@gmail.com',
-      phone: '0532 000 00 00',
+      fullName: 'Saha Yetkilisi',
+      email: email.isNotEmpty ? email : 'kullanici@sirket.com',
+      phone: '',
       role: 'SUPER_ADMIN',
       groupRole: 'Sistem Yöneticisi (IT Admin)',
       tenantSlug: _selectedTenantSlug,
