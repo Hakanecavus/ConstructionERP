@@ -60,13 +60,14 @@ class HseInspectionsScreen extends StatelessWidget {
                   const SizedBox(height: 12),
 
                   DropdownButtonFormField<String>(
+                    isExpanded: true,
                     initialValue: selectedSeverity,
                     decoration: const InputDecoration(labelText: 'Tehlike Derecesi'),
                     dropdownColor: AppTheme.cardDark,
                     items: const [
-                      DropdownMenuItem(value: 'DANGER', child: Text('🔴 YÜKSEK RİSK (ACİL)', style: TextStyle(color: Colors.redAccent, fontWeight: FontWeight.bold))),
-                      DropdownMenuItem(value: 'WARNING', child: Text('🟠 ORTA RİSK (UYARI)', style: TextStyle(color: Colors.orangeAccent, fontWeight: FontWeight.bold))),
-                      DropdownMenuItem(value: 'INFO', child: Text('🔵 DÜŞÜK RİSK (BİLGİ)', style: TextStyle(color: Colors.lightBlueAccent, fontWeight: FontWeight.bold))),
+                      DropdownMenuItem(value: 'DANGER', child: Text('🔴 YÜKSEK RİSK (ACİL)', style: TextStyle(color: Colors.redAccent, fontWeight: FontWeight.bold), overflow: TextOverflow.ellipsis)),
+                      DropdownMenuItem(value: 'WARNING', child: Text('🟠 ORTA RİSK (UYARI)', style: TextStyle(color: Colors.orangeAccent, fontWeight: FontWeight.bold), overflow: TextOverflow.ellipsis)),
+                      DropdownMenuItem(value: 'INFO', child: Text('🔵 DÜŞÜK RİSK (BİLGİ)', style: TextStyle(color: Colors.lightBlueAccent, fontWeight: FontWeight.bold), overflow: TextOverflow.ellipsis)),
                     ],
                     onChanged: (val) {
                       if (val != null) setModalState(() => selectedSeverity = val);
@@ -92,7 +93,7 @@ class HseInspectionsScreen extends StatelessWidget {
                     decoration: BoxDecoration(
                       color: const Color(0xFF0F172A),
                       borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: Colors.redAccent.withOpacity(0.4)),
+                      border: Border.all(color: Colors.redAccent.withValues(alpha: 0.4)),
                     ),
                     child: Row(
                       children: [
@@ -179,7 +180,7 @@ class HseInspectionsScreen extends StatelessWidget {
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                         decoration: BoxDecoration(
-                          color: isDanger ? Colors.redAccent.withOpacity(0.15) : Colors.orangeAccent.withOpacity(0.15),
+                          color: isDanger ? Colors.redAccent.withValues(alpha: 0.15) : Colors.orangeAccent.withValues(alpha: 0.15),
                           borderRadius: BorderRadius.circular(8),
                         ),
                         child: Text(

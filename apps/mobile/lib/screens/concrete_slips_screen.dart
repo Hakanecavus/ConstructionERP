@@ -63,6 +63,7 @@ class ConcreteSlipsScreen extends StatelessWidget {
                       const SizedBox(width: 12),
                       Expanded(
                         child: DropdownButtonFormField<String>(
+                          isExpanded: true,
                           initialValue: selectedClass,
                           decoration: const InputDecoration(labelText: 'Beton Sınıfı'),
                           dropdownColor: AppTheme.cardDark,
@@ -116,7 +117,7 @@ class ConcreteSlipsScreen extends StatelessWidget {
                     decoration: BoxDecoration(
                       color: const Color(0xFF0F172A),
                       borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: AppTheme.primarySky.withOpacity(0.3)),
+                      border: Border.all(color: AppTheme.primarySky.withValues(alpha: 0.3)),
                     ),
                     child: Row(
                       children: [
@@ -203,7 +204,7 @@ class ConcreteSlipsScreen extends StatelessWidget {
                           Container(
                             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                             decoration: BoxDecoration(
-                              color: AppTheme.primarySky.withOpacity(0.15),
+                              color: AppTheme.primarySky.withValues(alpha: 0.15),
                               borderRadius: BorderRadius.circular(8),
                             ),
                             child: Text(
@@ -221,7 +222,7 @@ class ConcreteSlipsScreen extends StatelessWidget {
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                         decoration: BoxDecoration(
-                          color: AppTheme.successGreen.withOpacity(0.15),
+                          color: AppTheme.successGreen.withValues(alpha: 0.15),
                           borderRadius: BorderRadius.circular(20),
                         ),
                         child: Text(

@@ -70,12 +70,13 @@ class MaterialRequisitionsScreen extends StatelessWidget {
                       const SizedBox(width: 12),
                       Expanded(
                         child: DropdownButtonFormField<String>(
+                          isExpanded: true,
                           initialValue: selectedUrgency,
                           decoration: const InputDecoration(labelText: 'Aciliyet Seviyesi'),
                           dropdownColor: AppTheme.cardDark,
                           items: const [
-                            DropdownMenuItem(value: 'HIGH', child: Text('⚡ ACİL İMALAT', style: TextStyle(color: AppTheme.primaryRose, fontWeight: FontWeight.bold))),
-                            DropdownMenuItem(value: 'NORMAL', child: Text('🔹 NORMAL STOK', style: TextStyle(color: AppTheme.primarySky, fontWeight: FontWeight.bold))),
+                            DropdownMenuItem(value: 'HIGH', child: Text('⚡ ACİL İMALAT', style: TextStyle(color: AppTheme.primaryRose, fontWeight: FontWeight.bold), overflow: TextOverflow.ellipsis)),
+                            DropdownMenuItem(value: 'NORMAL', child: Text('🔹 NORMAL STOK', style: TextStyle(color: AppTheme.primarySky, fontWeight: FontWeight.bold), overflow: TextOverflow.ellipsis)),
                           ],
                           onChanged: (val) {
                             if (val != null) setModalState(() => selectedUrgency = val);
@@ -158,7 +159,7 @@ class MaterialRequisitionsScreen extends StatelessWidget {
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                         decoration: BoxDecoration(
-                          color: isHigh ? AppTheme.primaryRose.withOpacity(0.15) : AppTheme.primarySky.withOpacity(0.15),
+                          color: isHigh ? AppTheme.primaryRose.withValues(alpha: 0.15) : AppTheme.primarySky.withValues(alpha: 0.15),
                           borderRadius: BorderRadius.circular(8),
                         ),
                         child: Text(

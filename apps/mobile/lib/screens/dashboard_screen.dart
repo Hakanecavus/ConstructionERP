@@ -38,7 +38,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
               selectedIndex: _currentIndex,
               onDestinationSelected: (idx) => setState(() => _currentIndex = idx),
               backgroundColor: AppTheme.cardDark,
-              indicatorColor: AppTheme.primarySky.withOpacity(0.2),
+              indicatorColor: AppTheme.primarySky.withValues(alpha: 0.2),
               extended: MediaQuery.of(context).size.width > 900,
               minExtendedWidth: 200,
               leading: Padding(
@@ -231,7 +231,7 @@ class FieldOverviewTab extends StatelessWidget {
               color: const Color(0xFF0F172A),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(20),
-                side: BorderSide(color: AppTheme.primarySky.withOpacity(0.3), width: 1.5),
+                side: BorderSide(color: AppTheme.primarySky.withValues(alpha: 0.3), width: 1.5),
               ),
               child: Padding(
                 padding: const EdgeInsets.all(16.0),
@@ -240,7 +240,7 @@ class FieldOverviewTab extends StatelessWidget {
                     Container(
                       padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(
-                        color: AppTheme.primarySky.withOpacity(0.15),
+                        color: AppTheme.primarySky.withValues(alpha: 0.15),
                         borderRadius: BorderRadius.circular(16),
                       ),
                       child: const Icon(Icons.camera_alt_rounded, color: AppTheme.primarySky, size: 28),
@@ -368,7 +368,7 @@ class FieldOverviewTab extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(10),
             decoration: BoxDecoration(
-              color: color.withOpacity(0.15),
+              color: color.withValues(alpha: 0.15),
               borderRadius: BorderRadius.circular(14),
             ),
             child: Icon(icon, color: color, size: 20),
