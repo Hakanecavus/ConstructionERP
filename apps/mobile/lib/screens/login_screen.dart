@@ -12,16 +12,35 @@ class LoginScreen extends StatefulWidget {
 }
 
 class _LoginScreenState extends State<LoginScreen> {
+  final _urlController = TextEditingController(text: 'http://cavus-insaat.lvh.me:3000/');
   final _emailController = TextEditingController(text: 'hakanecavus@gmail.com');
   final _passwordController = TextEditingController(text: 'password123');
-  final _subdomainController = TextEditingController(text: 'carpan-insaat');
+
+  String _extractSubdomain(String input) {
+    String text = input.trim().toLowerCase();
+    if (text.startsWith('http://')) text = text.substring(7);
+    if (text.startsWith('https://')) text = text.substring(8);
+    if (text.contains('/')) text = text.split('/')[0];
+    if (text.contains(':')) text = text.split(':')[0];
+
+    final parts = text.split('.');
+    if (parts.length > 2 && parts[0] != 'www' && parts[0] != 'admin') {
+      return parts[0];
+    } else if (parts.isNotEmpty && !parts[0].contains('localhost') && !parts[0].contains('127.0.0.1')) {
+      return parts[0];
+    }
+    return 'cavus-insaat';
+  }
 
   void _handleLogin() async {
     final auth = Provider.of<AuthProvider>(context, listen: false);
+    final rawInput = _urlController.text.trim();
+    final tenantSlug = _extractSubdomain(rawInput);
+
     final success = await auth.login(
       _emailController.text.trim(),
       _passwordController.text.trim(),
-      _subdomainController.text.trim(),
+      tenantSlug,
     );
 
     if (success && mounted) {
@@ -105,9 +124,9 @@ class _LoginScreenState extends State<LoginScreen> {
                       ),
                       const SizedBox(height: 28),
 
-                      // SUBDOMAIN TENANT INPUT
+                      // SERVER URL / TENANT INPUT
                       const Text(
-                        'Şirket Subdomain (Tenant Slug)',
+                        'Şirket Sunucu / Tenant URL Adresi',
                         style: TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.bold,
@@ -116,19 +135,18 @@ class _LoginScreenState extends State<LoginScreen> {
                       ),
                       const SizedBox(height: 6),
                       TextField(
-                        controller: _subdomainController,
-                        style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                        controller: _urlController,
+                        style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: AppTheme.primarySky),
                         decoration: const InputDecoration(
-                          hintText: 'Örn: carpan-insaat',
-                          prefixIcon: Icon(Icons.domain_rounded, color: AppTheme.primarySky, size: 20),
-                          suffixText: '.app',
+                          hintText: 'http://cavus-insaat.lvh.me:3000/',
+                          prefixIcon: Icon(Icons.language_rounded, color: AppTheme.primarySky, size: 20),
                         ),
                       ),
                       const SizedBox(height: 16),
 
                       // EMAIL INPUT
                       const Text(
-                        'E-Posta Adresi',
+                        'Kullanıcı Adı / E-Posta Adresi',
                         style: TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.bold,
@@ -141,8 +159,8 @@ class _LoginScreenState extends State<LoginScreen> {
                         keyboardType: TextInputType.emailAddress,
                         style: const TextStyle(fontSize: 14),
                         decoration: const InputDecoration(
-                          hintText: 'ornek@insaat.com',
-                          prefixIcon: Icon(Icons.email_outlined, color: Color(0xFF94A3B8), size: 20),
+                          hintText: 'hakanecavus@gmail.com',
+                          prefixIcon: Icon(Icons.person_outline_rounded, color: Color(0xFF94A3B8), size: 20),
                         ),
                       ),
                       const SizedBox(height: 16),
@@ -189,7 +207,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                   mainAxisAlignment: MainAxisAlignment.center,
                                   children: [
                                     Text(
-                                      'Şantiyeye Giriş Yap',
+                                      'Sisteme Giriş Yap',
                                       style: TextStyle(fontSize: 15, fontWeight: FontWeight.w900),
                                     ),
                                     SizedBox(width: 8),

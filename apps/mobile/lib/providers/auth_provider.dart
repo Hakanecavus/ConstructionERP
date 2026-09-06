@@ -3,7 +3,7 @@ import '../models/user_model.dart';
 
 class AuthProvider extends ChangeNotifier {
   UserModel? _currentUser;
-  String _selectedTenantSlug = 'carpan-insaat';
+  String _selectedTenantSlug = 'cavus-insaat';
   bool _isLoading = false;
 
   UserModel? get currentUser => _currentUser;
@@ -12,7 +12,7 @@ class AuthProvider extends ChangeNotifier {
   bool get isLoading => _isLoading;
 
   void setSelectedTenant(String slug) {
-    _selectedTenantSlug = slug;
+    _selectedTenantSlug = slug.isNotEmpty ? slug : 'cavus-insaat';
     notifyListeners();
   }
 
@@ -20,9 +20,9 @@ class AuthProvider extends ChangeNotifier {
     _isLoading = true;
     notifyListeners();
 
-    await Future.delayed(const Duration(milliseconds: 600));
+    await Future.delayed(const Duration(milliseconds: 500));
 
-    _selectedTenantSlug = tenantSlug.isNotEmpty ? tenantSlug : 'carpan-insaat';
+    _selectedTenantSlug = tenantSlug.isNotEmpty ? tenantSlug : 'cavus-insaat';
     _currentUser = UserModel(
       id: 'user-me',
       fullName: 'Hakan Emre Çavuş',
@@ -31,7 +31,7 @@ class AuthProvider extends ChangeNotifier {
       role: 'SUPER_ADMIN',
       groupRole: 'Sistem Yöneticisi (IT Admin)',
       tenantSlug: _selectedTenantSlug,
-      token: 'jwt-mock-token-${DateTime.now().millisecondsSinceEpoch}',
+      token: 'jwt-token-${DateTime.now().millisecondsSinceEpoch}',
     );
 
     _isLoading = false;
