@@ -1,0 +1,344 @@
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+enum Role {
+  SUPER_ADMIN
+  TENANT_ADMIN
+  PROJECT_MANAGER
+  SITE_ENGINEER
+  FOREMAN
+  SUBCONTRACTOR
+}
+
+enum RequisitionStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  DELIVERED
+}
+
+enum ConcreteClass {
+  C16
+  C20
+  C25
+  C30
+  C35
+  C40
+  C45
+  C50
+}
+
+enum AttendanceStatus {
+  FULL_DAY // Tam Gün (1.0)
+  HALF_DAY // Yarım Gün (0.5)
+  ABSENT   // Gelmedi (0.0)
+  OVERTIME // Mesai Var
+}
+
+model Tenant {
+  id                 String    @id @default(uuid())
+  name               String
+  slug               String?   @unique // ör: yilmaz-insaat
+  taxNumber          String?
+  address            String?
+  phone              String?
+  email              String?
+  plan               String    @default("TRIAL") // TRIAL, STARTER, PROFESSIONAL, ENTERPRISE
+  mrr                Float     @default(0)
+  licenseStartDate   DateTime? @default(now())
+  licenseEndDate     DateTime?
+  maxProjectsAllowed Int       @default(1)
+  maxUsersAllowed    Int       @default(5)
+  isActive           Boolean   @default(true)
+  status             String    @default("ACTIVE") // ACTIVE, PAST_DUE, SUSPENDED, CANCELLED
+  billingCycleDay    Int?      @default(30)
+  nextBillingDate    DateTime?
+  gracePeriodEndDate DateTime?
+  paymentCardHolder  String?
+  paymentCardMasked  String?
+  paymentCardExpiry  String?
+  autoBillingEnabled Boolean   @default(true)
+  lastPaymentDate    DateTime?
+  lastPaymentAmount  Float?
+  lastPaymentStatus  String?
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  users                 User[]
+  projects              Project[]
+  concreteSlips         ConcreteSlip[]
+  dailyReports          DailyReport[]
+  materialRequisitions  MaterialRequisition[]
+  inventoryItems        InventoryItem[]
+  personnel             Personnel[]
+  attendances           Attendance[]
+  tasks                 Task[]
+
+  @@map("tenants")
+}
+
+model User {
+  id        String   @id @default(uuid())
+  tenantId  String
+  email     String   @unique
+  password  String
+  fullName  String
+  phone     String?
+  role      Role     @default(SITE_ENGINEER)
+  isActive           Boolean  @default(true)
+  mustChangePassword Boolean  @default(false)
+  createdAt          DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  tenant              Tenant                @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  concreteSlips       ConcreteSlip[]        @relation("EnteredBy")
+  dailyReports        DailyReport[]         @relation("ReportedBy")
+  requestedMaterials  MaterialRequisition[] @relation("RequestedBy")
+
+  @@index([tenantId])
+  @@map("users")
+}
+
+model Project {
+  id              String    @id @default(uuid())
+  tenantId        String
+  name            String
+  code            String?
+  city            String?   // İl
+  district        String?   // İlçe
+  neighborhood    String?   // Mahalle
+  fullAddress     String?   // Açık Adres
+  blockParcel     String?   // Ada / Parsel No
+  permitNumber    String?   // Yapı Ruhsat No
+  siteManagerName String?   // Şantiye Şefi / Proje Müdürü
+  startDate       DateTime?
+  endDate         DateTime?
+  budget          Float?    @default(0)
+  status          String    @default("ACTIVE") // ACTIVE, COMPLETED, ON_HOLD
+  isCancelled     Boolean   @default(false)
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  tenant               Tenant                @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  concreteSlips        ConcreteSlip[]
+  dailyReports         DailyReport[]
+  materialRequisitions MaterialRequisition[]
+  inventoryItems       InventoryItem[]
+  personnel            Personnel[]
+  attendances          Attendance[]
+  tasks                Task[]
+
+  @@index([tenantId])
+  @@map("projects")
+}
+
+model Personnel {
+  id              String   @id @default(uuid())
+  tenantId        String
+  projectId       String?
+  fullName        String   // Ad Soyad
+  phone           String?
+  trade           String   // Meslek/Uzmanlık (Kalıpçı, Demirci, Betoncu, Elektrikçi vb.)
+  wageType        String   @default("DAILY") // DAILY (Yevmiye), MONTHLY (Maaşlı)
+  dailyRate       Float?   @default(0) // Günlük Yevmiye Tutarı (TL)
+  subcontractor   String?  // Bağlı Olduğu Taşeron Firma
+  isActive        Boolean  @default(true)
+  isCancelled     Boolean  @default(false)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  tenant      Tenant       @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  project     Project?     @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  attendances Attendance[]
+
+  @@index([tenantId])
+  @@index([projectId])
+  @@map("personnel")
+}
+
+model Attendance {
+  id            String           @id @default(uuid())
+  tenantId      String
+  projectId     String
+  personnelId   String
+  date          DateTime         // Puantaj Tarihi
+  status        AttendanceStatus @default(FULL_DAY)
+  overtimeHours Float?           @default(0) // Ekstra Mesai Saati
+  notes         String?
+  createdAt     DateTime         @default(now())
+  updatedAt     DateTime         @updatedAt
+
+  tenant    Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  project   Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  personnel Personnel @relation(fields: [personnelId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@index([projectId])
+  @@index([personnelId])
+  @@map("attendances")
+}
+
+model ConcreteSlip {
+  id              String        @id @default(uuid())
+  tenantId        String
+  projectId       String
+  createdById     String
+  slipNumber      String        // İrsaliye / Fiş No
+  supplierName    String        // Beton Santrali
+  concreteClass   ConcreteClass @default(C30)
+  slump           String?       // Slump değeri (S3, S4 vb.)
+  volume          Float         // Metraj (m³)
+  elementName     String        // Döküm Yeri/Elemanı
+  mixerPlate      String?       // Mikser Plaka
+  pumpPlate       String?       // Pompa Plaka
+  pourDate        DateTime      // Döküm Saati ve Tarihi
+  imageUrl        String?       // Fiş/İrsaliye Fotoğraf URL
+  notes           String?
+  isCancelled     Boolean       @default(false)
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  tenant    Tenant  @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  createdBy User    @relation("EnteredBy", fields: [createdById], references: [id])
+
+  @@index([tenantId])
+  @@index([projectId])
+  @@map("concrete_slips")
+}
+
+model DailyReport {
+  id            String   @id @default(uuid())
+  tenantId      String
+  projectId     String
+  createdById   String
+  reportDate    DateTime
+  weather       String?  // Güneşli, Yağmurlu vb.
+  workerCount   Int      @default(0)
+  description   String   // Yapılan imalatlar / Şantiye günlüğü
+  issues        String?  // Aksamalar, İş Güvenliği notları
+  photoUrls     String[] // Şantiye fotoğrafları
+  isCancelled   Boolean  @default(false)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  tenant    Tenant  @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  createdBy User    @relation("ReportedBy", fields: [createdById], references: [id])
+
+  @@index([tenantId])
+  @@index([projectId])
+  @@map("daily_reports")
+}
+
+model MaterialRequisition {
+  id              String            @id @default(uuid())
+  tenantId        String
+  projectId       String
+  requestedById   String
+  requisitionNo   String            @unique
+  itemName        String            // Malzeme Adı
+  quantity        Float             // Miktar
+  unit            String            // Birim (Ton, Adet, m³, m²)
+  urgency         String            @default("NORMAL")
+  status          RequisitionStatus @default(PENDING)
+  rejectionReason String?
+  notes           String?
+  isCancelled     Boolean           @default(false)
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+
+  tenant      Tenant  @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  project     Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  requestedBy User    @relation("RequestedBy", fields: [requestedById], references: [id])
+
+  @@index([tenantId])
+  @@index([projectId])
+  @@map("material_requisitions")
+}
+
+model InventoryItem {
+  id          String   @id @default(uuid())
+  tenantId    String
+  projectId   String
+  name        String
+  category    String?
+  quantity    Float    @default(0)
+  unit        String   // Adet, Ton, m³, kg
+  minQuantity Float?   @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  tenant  Tenant  @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@index([projectId])
+  @@map("inventory_items")
+}
+
+model Task {
+  id                  String   @id @default(uuid())
+  tenantId            String
+  projectId           String
+  title               String
+  description         String
+  assignedType        String   @default("WORKERS") // WORKERS, SUBCONTRACTOR
+  assignedWorkerNames String[]
+  subcontractorName   String?
+  targetDate          String   // ISO YYYY-MM-DD
+  priority            String   @default("Normal") // Düşük, Normal, Yüksek, Acil
+  status              String   @default("PLANNED") // PLANNED, COMPLETED, CARRIED_OVER, CANCELLED
+  completionNotes     String?
+  completionPhotoUrl  String?
+  architectNotes      String[]
+  isCancelled         Boolean  @default(false)
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  tenant  Tenant  @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@index([projectId])
+  @@map("tasks")
+}
+
+model SaaSPlan {
+  id              String   @id @default(uuid())
+  name            String
+  code            String   @unique
+  monthlyPrice    Float    @default(0)
+  maxProjects     Int      @default(1)
+  maxUsers        Int      @default(5)
+  includedModules String[]
+  description     String?
+  badgeTag        String?
+  isActive        Boolean  @default(true)
+  isPopular       Boolean  @default(false)
+  isPublic        Boolean  @default(true)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@map("saas_plans")
+}
+
+model UpgradeRequest {
+  id             String   @id @default(uuid())
+  tenantId       String
+  tenantName     String
+  requestedPlan  String
+  status         String   @default("PENDING")
+  requestedBy    String?
+  contactEmail   String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@map("upgrade_requests")
+}

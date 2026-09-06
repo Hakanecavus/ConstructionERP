@@ -1,0 +1,19 @@
+{
+  "name": "construction-erp-monorepo",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "backend:dev": "npm run start:dev --prefix apps/backend",
+    "backend:build": "npm run build --prefix apps/backend",
+    "backend:prisma:migrate": "npm run prisma:migrate --prefix apps/backend",
+    "backend:prisma:studio": "npm run prisma:studio --prefix apps/backend",
+    "web:dev": "npm run dev --prefix apps/web",
+    "web:build": "npm run build --prefix apps/web",
+    "web:build:verify": "npm run build:verify --prefix apps/web",
+    "web:typecheck": "npm run typecheck --prefix apps/web"
+  },
+  "workspaces": [
+    "apps/backend",
+    "apps/web"
+  ]
+}
