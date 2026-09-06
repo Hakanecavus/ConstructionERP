@@ -118,4 +118,4 @@ Web uygulaması `http://localhost:3000` (veya `http://app.localhost:3000`) adres
 
 ## 📝 Lisans & Telif Hakkı
 
-© 2026 Çavuş İnşaat & Antigravity. Tüm hakları saklıdır. Private repository.
+© 2026 Hakan Emre Çavuş. Tüm hakları saklıdır. Private repository.
