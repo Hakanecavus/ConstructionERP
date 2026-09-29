@@ -1,5 +1,6 @@
 import { PrismaClient, Role } from '@prisma/client';
 import * as bcrypt from 'bcrypt';
+declare const process: any;
 
 const prisma = new PrismaClient();
 

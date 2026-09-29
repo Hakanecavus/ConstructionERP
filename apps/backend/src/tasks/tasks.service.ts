@@ -33,11 +33,37 @@ export class TasksService {
     return task;
   }
 
+  private async getOrCreateProjectId(tenantId: string, inputProjectId?: string): Promise<string> {
+    if (inputProjectId) {
+      const found = await this.prisma.project.findFirst({
+        where: { tenantId, id: inputProjectId },
+      });
+      if (found) return found.id;
+    }
+
+    const first = await this.prisma.project.findFirst({
+      where: { tenantId },
+    });
+    if (first) return first.id;
+
+    const tenant = await this.prisma.tenant.findUnique({ where: { id: tenantId } });
+    const created = await this.prisma.project.create({
+      data: {
+        tenantId,
+        name: `${tenant?.name || 'Çavuş İnşaat'} Şantiyesi (1. Etap)`,
+        status: 'ACTIVE',
+      },
+    });
+    return created.id;
+  }
+
   async create(tenantId: string, data: any) {
+    const projectId = await this.getOrCreateProjectId(tenantId, data.projectId);
+
     return this.prisma.task.create({
       data: {
         tenantId,
-        projectId: data.projectId,
+        projectId,
         title: data.title,
         description: data.description || '',
         assignedType: data.assignedType || 'WORKERS',

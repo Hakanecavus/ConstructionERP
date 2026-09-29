@@ -6,7 +6,32 @@ import { RequisitionStatus } from '@prisma/client';
 export class MaterialRequisitionsService {
   constructor(private prisma: PrismaService) {}
 
+  private async getOrCreateProjectId(tenantId: string, inputProjectId?: string): Promise<string> {
+    if (inputProjectId) {
+      const found = await this.prisma.project.findFirst({
+        where: { tenantId, id: inputProjectId },
+      });
+      if (found) return found.id;
+    }
+
+    const first = await this.prisma.project.findFirst({
+      where: { tenantId },
+    });
+    if (first) return first.id;
+
+    const tenant = await this.prisma.tenant.findUnique({ where: { id: tenantId } });
+    const created = await this.prisma.project.create({
+      data: {
+        tenantId,
+        name: `${tenant?.name || 'Çavuş İnşaat'} Şantiyesi (1. Etap)`,
+        status: 'ACTIVE',
+      },
+    });
+    return created.id;
+  }
+
   async create(tenantId: string, userId: string, dto: any) {
+    const projectId = await this.getOrCreateProjectId(tenantId, dto.projectId);
     const count = await this.prisma.materialRequisition.count({ where: { tenantId } });
     const requisitionNo = `REQ-${(count + 1).toString().padStart(5, '0')}`;
 
@@ -14,7 +39,7 @@ export class MaterialRequisitionsService {
       data: {
         tenantId,
         requestedById: userId,
-        projectId: dto.projectId,
+        projectId,
         requisitionNo,
         itemName: dto.itemName,
         quantity: parseFloat(dto.quantity),

@@ -32,6 +32,7 @@ async function bootstrap() {
       const isAllowed =
         allowedOrigins.includes(origin) ||
         /(^|\.)erp\.com$/i.test(new URL(origin).hostname) ||
+        /(^|\.)lvh\.me$/i.test(new URL(origin).hostname) ||
         /(^|\.)localhost$/i.test(new URL(origin).hostname) ||
         process.env.NODE_ENV !== 'production';
 

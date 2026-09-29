@@ -413,74 +413,104 @@ export default function TenantAppDashboard() {
                 setDailyReports(INITIAL_DAILY_REPORTS);
                 setMaterialRequests(INITIAL_MATERIAL_REQUESTS);
               } else {
-                const savedProjects = localStorage.getItem('erp_tenant_projects');
-                if (savedProjects) {
-                  try {
-                    const parsed = JSON.parse(savedProjects);
-                    if (Array.isArray(parsed) && parsed.length > 0) setProjects(parsed);
-                  } catch (e) {}
-                } else {
-                  setProjects([
-                    {
-                      id: 'proj-tenant-1',
-                      name: `${meData.tenantName || 'Çavuş İnşaat'} Şantiyesi (1. Etap)`,
-                      city: 'İstanbul',
-                      district: 'Merkez',
-                      neighborhood: '',
-                      fullAddress: 'Şantiye Adresi',
-                      blockParcel: 'Ada: 101 / Parsel: 1',
-                      permitNumber: 'RUH-2026/001',
-                      siteManagerName: meData.fullName || 'Hakan Emre Çavuş',
-                      budget: 10000000,
-                      status: 'Aktif',
-                      isCancelled: false,
-                      workItems: [
-                        { id: 'wi-1', name: 'Beton Dökümü', targetQuantity: 500, completedQuantity: 0, unit: 'm³' },
-                        { id: 'wi-2', name: 'Demir & Kalıp İmalatı', targetQuantity: 50, completedQuantity: 0, unit: 'Ton' },
-                      ],
-                    },
-                  ]);
-                }
+                // Fetch real live operational datasets from NestJS API
+                fetch(`${apiHost}/api/v1/projects`, { headers: userReqHeaders })
+                  .then((r) => (r.ok ? r.json() : []))
+                  .then((data) => {
+                    if (Array.isArray(data) && data.length > 0) {
+                      setProjects(data);
+                    } else {
+                      setProjects([
+                        {
+                          id: 'proj-tenant-1',
+                          name: `${meData.tenantName || 'Çavuş İnşaat'} Şantiyesi (1. Etap)`,
+                          city: 'İstanbul',
+                          district: 'Merkez',
+                          neighborhood: '',
+                          fullAddress: 'Şantiye Adresi',
+                          blockParcel: 'Ada: 101 / Parsel: 1',
+                          permitNumber: 'RUH-2026/001',
+                          siteManagerName: meData.fullName || 'Hakan Emre Çavuş',
+                          budget: 10000000,
+                          status: 'Aktif',
+                          isCancelled: false,
+                          workItems: [
+                            { id: 'wi-1', name: 'Beton Dökümü', targetQuantity: 500, completedQuantity: 0, unit: 'm³' },
+                            { id: 'wi-2', name: 'Demir & Kalıp İmalatı', targetQuantity: 50, completedQuantity: 0, unit: 'Ton' },
+                          ],
+                        },
+                      ]);
+                    }
+                  })
+                  .catch(() => {});
 
-                const savedPersonnel = localStorage.getItem('erp_tenant_personnel');
-                if (savedPersonnel) {
-                  try {
-                    const parsed = JSON.parse(savedPersonnel);
-                    if (Array.isArray(parsed)) setPersonnel(parsed);
-                  } catch (e) {}
-                }
+                fetch(`${apiHost}/api/v1/personnel`, { headers: userReqHeaders })
+                  .then((r) => (r.ok ? r.json() : []))
+                  .then((data) => {
+                    if (Array.isArray(data)) setPersonnel(data);
+                  })
+                  .catch(() => {});
 
-                const savedTasks = localStorage.getItem('erp_tenant_tasks');
-                if (savedTasks) {
-                  try {
-                    const parsed = JSON.parse(savedTasks);
-                    if (Array.isArray(parsed)) setTasks(parsed);
-                  } catch (e) {}
-                }
+                fetch(`${apiHost}/api/v1/tasks`, { headers: userReqHeaders })
+                  .then((r) => (r.ok ? r.json() : []))
+                  .then((data) => {
+                    if (Array.isArray(data)) {
+                      const mapped = data.map((t: any) => ({
+                        ...t,
+                        projectName: t.project?.name || 'Şantiye (1. Etap)',
+                      }));
+                      setTasks(mapped);
+                    }
+                  })
+                  .catch(() => {});
 
-                const savedSlips = localStorage.getItem('erp_tenant_concrete_slips');
-                if (savedSlips) {
-                  try {
-                    const parsed = JSON.parse(savedSlips);
-                    if (Array.isArray(parsed)) setConcreteSlips(parsed);
-                  } catch (e) {}
-                }
+                fetch(`${apiHost}/api/v1/concrete-slips`, { headers: userReqHeaders })
+                  .then((r) => (r.ok ? r.json() : []))
+                  .then((data) => {
+                    if (Array.isArray(data)) {
+                      const mapped = data.map((s: any) => ({
+                        ...s,
+                        projectName: s.project?.name || 'Şantiye (1. Etap)',
+                        createdBy: s.createdBy?.fullName || 'Saha Şefi',
+                        pourDate: s.pourDate || s.createdAt,
+                      }));
+                      setConcreteSlips(mapped);
+                    }
+                  })
+                  .catch(() => {});
 
-                const savedDaily = localStorage.getItem('erp_tenant_daily_reports');
-                if (savedDaily) {
-                  try {
-                    const parsed = JSON.parse(savedDaily);
-                    if (Array.isArray(parsed)) setDailyReports(parsed);
-                  } catch (e) {}
-                }
+                fetch(`${apiHost}/api/v1/daily-reports`, { headers: userReqHeaders })
+                  .then((r) => (r.ok ? r.json() : []))
+                  .then((data) => {
+                    if (Array.isArray(data)) {
+                      const mapped = data.map((r: any) => ({
+                        ...r,
+                        projectName: r.project?.name || 'Şantiye (1. Etap)',
+                        preparedByName: r.createdBy?.fullName || 'Saha Şefi',
+                        requestedBy: r.createdBy?.fullName || 'Saha Şefi',
+                        reportDate: r.reportDate || r.createdAt,
+                        summaryWork: r.description,
+                      }));
+                      setDailyReports(mapped);
+                    }
+                  })
+                  .catch(() => {});
 
-                const savedMaterials = localStorage.getItem('erp_tenant_material_requests');
-                if (savedMaterials) {
-                  try {
-                    const parsed = JSON.parse(savedMaterials);
-                    if (Array.isArray(parsed)) setMaterialRequests(parsed);
-                  } catch (e) {}
-                }
+                fetch(`${apiHost}/api/v1/material-requisitions`, { headers: userReqHeaders })
+                  .then((r) => (r.ok ? r.json() : []))
+                  .then((data) => {
+                    if (Array.isArray(data)) {
+                      const mapped = data.map((m: any) => ({
+                        ...m,
+                        projectName: m.project?.name || 'Şantiye (1. Etap)',
+                        reqNo: m.requisitionNo || m.reqNo || `REQ-${m.id?.slice(-5)}`,
+                        requestedBy: m.requestedBy?.fullName || 'Saha Şefi',
+                        requestDate: m.createdAt,
+                      }));
+                      setMaterialRequests(mapped);
+                    }
+                  })
+                  .catch(() => {});
               }
             }
           })
@@ -682,8 +712,8 @@ export default function TenantAppDashboard() {
       requireCompletionPhoto: false,
       overtimeMultiplier: 1.5,
       emailNotifications: true,
-      companyTitle: 'Esen İnşaat Taahhüt A.Ş.',
-      taxOfficeNo: 'Kadıköy VD - 3829104829',
+      companyTitle: '',
+      taxOfficeNo: '',
       kkdEquipmentTypes: [
         'Baret (Beyaz)',
         'Baret (Sarı)',
@@ -1196,7 +1226,44 @@ export default function TenantAppDashboard() {
         carriedFromDate: null,
         isCancelled: false,
       };
-      setTasks([created, ...tasks]);
+
+      const apiHost = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
+      const token = typeof window !== 'undefined' ? localStorage.getItem('accessToken') || '' : '';
+      const host = typeof window !== 'undefined' ? window.location.host : '';
+      const parts = host.split('.');
+      const subdomain = (parts.length > 2 && parts[0] !== 'www' && parts[0] !== 'admin') ? parts[0] : '';
+      const apiHeaders: Record<string, string> = {
+        'Content-Type': 'application/json',
+        ...(token ? { 'Authorization': `Bearer ${token}` } : {}),
+        ...(subdomain ? { 'x-tenant-subdomain': subdomain } : {}),
+      };
+
+      fetch(`${apiHost}/api/v1/tasks`, {
+        method: 'POST',
+        headers: apiHeaders,
+        body: JSON.stringify({
+          projectId: newTask.projectId,
+          title: newTask.title,
+          description: newTask.description,
+          assignedType: newTask.assignedType,
+          assignedWorkerNames: newTask.assignedWorkerNames,
+          subcontractorName: newTask.subcontractorName,
+          targetDate: newTask.targetDate,
+          priority: newTask.priority,
+        }),
+      })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((backendItem) => {
+          if (backendItem) {
+            setTasks((prev) => [{ ...backendItem, projectName: proj?.name || 'Şantiye' }, ...prev]);
+          } else {
+            setTasks((prev) => [created, ...prev]);
+          }
+        })
+        .catch(() => {
+          setTasks((prev) => [created, ...prev]);
+        });
+
       setShowAddTaskModal(false);
       setNewTask({ projectId: projects[0]?.id || 'proj-1', title: '', description: '', assignedType: 'WORKERS', assignedWorkerNames: [], subcontractorName: '', targetDate: getTodayIsoString(), priority: 'Normal' });
     }
@@ -1222,7 +1289,54 @@ export default function TenantAppDashboard() {
         status: 'Teslim Alındı',
         isCancelled: false,
       };
-      setConcreteSlips([created, ...concreteSlips]);
+
+      const apiHost = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
+      const token = typeof window !== 'undefined' ? localStorage.getItem('accessToken') || '' : '';
+      const host = typeof window !== 'undefined' ? window.location.host : '';
+      const parts = host.split('.');
+      const subdomain = (parts.length > 2 && parts[0] !== 'www' && parts[0] !== 'admin') ? parts[0] : '';
+      const apiHeaders: Record<string, string> = {
+        'Content-Type': 'application/json',
+        ...(token ? { 'Authorization': `Bearer ${token}` } : {}),
+        ...(subdomain ? { 'x-tenant-subdomain': subdomain } : {}),
+      };
+
+      fetch(`${apiHost}/api/v1/concrete-slips`, {
+        method: 'POST',
+        headers: apiHeaders,
+        body: JSON.stringify({
+          projectId: newSlip.projectId,
+          slipNumber: newSlip.slipNumber,
+          supplierName: newSlip.supplierName || 'Beton Santrali',
+          concreteClass: newSlip.concreteClass,
+          slump: newSlip.slump,
+          volume: parseFloat(newSlip.volume) || 0,
+          elementName: newSlip.elementName,
+          mixerPlate: newSlip.mixerPlate,
+          pumpPlate: newSlip.pumpPlate,
+          pourDate: newSlip.pourDate,
+        }),
+      })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((backendItem) => {
+          if (backendItem) {
+            setConcreteSlips((prev) => [
+              {
+                ...backendItem,
+                projectName: proj?.name || 'Şantiye',
+                createdBy: backendItem.createdBy?.fullName || 'Saha Şefi',
+                pourDate: backendItem.pourDate || newSlip.pourDate,
+              },
+              ...prev,
+            ]);
+          } else {
+            setConcreteSlips((prev) => [created, ...prev]);
+          }
+        })
+        .catch(() => {
+          setConcreteSlips((prev) => [created, ...prev]);
+        });
+
       setShowAddConcreteModal(false);
       setNewSlip({ projectId: projects[0]?.id || 'proj-1', slipNumber: '', supplierName: '', concreteClass: 'C35', slump: 'S4', volume: '', elementName: '', mixerPlate: '', pumpPlate: '', pourDate: getLiveDateTimeLocal() });
     }
@@ -1268,7 +1382,53 @@ export default function TenantAppDashboard() {
         requestedBy: reporterNameStr,
         isCancelled: false,
       };
-      setDailyReports([created, ...dailyReports]);
+
+      const apiHost = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
+      const token = typeof window !== 'undefined' ? localStorage.getItem('accessToken') || '' : '';
+      const host = typeof window !== 'undefined' ? window.location.host : '';
+      const parts = host.split('.');
+      const subdomain = (parts.length > 2 && parts[0] !== 'www' && parts[0] !== 'admin') ? parts[0] : '';
+      const apiHeaders: Record<string, string> = {
+        'Content-Type': 'application/json',
+        ...(token ? { 'Authorization': `Bearer ${token}` } : {}),
+        ...(subdomain ? { 'x-tenant-subdomain': subdomain } : {}),
+      };
+
+      fetch(`${apiHost}/api/v1/daily-reports`, {
+        method: 'POST',
+        headers: apiHeaders,
+        body: JSON.stringify({
+          projectId: newDaily.projectId,
+          reportDate: newDaily.reportDate,
+          weather: newDaily.weather,
+          workerCount: totalWorkersCount,
+          description: newDaily.description,
+          issues: newDaily.issues,
+          photoUrls: [],
+        }),
+      })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((backendItem) => {
+          if (backendItem) {
+            setDailyReports((prev) => [
+              {
+                ...backendItem,
+                projectName: proj?.name || 'Şantiye',
+                preparedByName: reporterNameStr,
+                requestedBy: reporterNameStr,
+                reportDate: backendItem.reportDate || newDaily.reportDate,
+                summaryWork: backendItem.description || newDaily.description,
+              },
+              ...prev,
+            ]);
+          } else {
+            setDailyReports((prev) => [created, ...prev]);
+          }
+        })
+        .catch(() => {
+          setDailyReports((prev) => [created, ...prev]);
+        });
+
       setShowAddDailyModal(false);
       setNewDaily({ projectId: projects[0]?.id || 'proj-1', reportDate: getTodayIsoString(), weather: 'Güneşli / 26°C', description: '', issues: '' });
       setDailyWorkerEntries([]);
@@ -1291,7 +1451,41 @@ export default function TenantAppDashboard() {
         isCancelled: false,
         attendanceLogs: {},
       };
-      setPersonnel([created, ...personnel]);
+
+      const apiHost = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
+      const token = typeof window !== 'undefined' ? localStorage.getItem('accessToken') || '' : '';
+      const host = typeof window !== 'undefined' ? window.location.host : '';
+      const parts = host.split('.');
+      const subdomain = (parts.length > 2 && parts[0] !== 'www' && parts[0] !== 'admin') ? parts[0] : '';
+      const apiHeaders: Record<string, string> = {
+        'Content-Type': 'application/json',
+        ...(token ? { 'Authorization': `Bearer ${token}` } : {}),
+        ...(subdomain ? { 'x-tenant-subdomain': subdomain } : {}),
+      };
+
+      fetch(`${apiHost}/api/v1/personnel`, {
+        method: 'POST',
+        headers: apiHeaders,
+        body: JSON.stringify({
+          projectId: newPersonnel.projectId,
+          fullName: newPersonnel.fullName,
+          phone: newPersonnel.phone,
+          trade: newPersonnel.trade,
+          duty: newPersonnel.duty,
+        }),
+      })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((backendItem) => {
+          if (backendItem) {
+            setPersonnel((prev) => [{ ...backendItem, projectName: proj?.name || 'Şantiye' }, ...prev]);
+          } else {
+            setPersonnel((prev) => [created, ...prev]);
+          }
+        })
+        .catch(() => {
+          setPersonnel((prev) => [created, ...prev]);
+        });
+
       setShowAddPersonnelModal(false);
       setNewPersonnel({ projectId: projects[0]?.id || 'proj-1', fullName: '', trade: 'Kalıpçı Ustası', duty: 'Kalıpçı Ekip Başı', phone: '' });
     }
@@ -1447,7 +1641,50 @@ export default function TenantAppDashboard() {
         requestedBy: newMaterialRequest.requestedBy || 'Saha Şefi',
         isCancelled: false,
       };
-      setMaterialRequests([created, ...materialRequests]);
+
+      const apiHost = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
+      const token = typeof window !== 'undefined' ? localStorage.getItem('accessToken') || '' : '';
+      const host = typeof window !== 'undefined' ? window.location.host : '';
+      const parts = host.split('.');
+      const subdomain = (parts.length > 2 && parts[0] !== 'www' && parts[0] !== 'admin') ? parts[0] : '';
+      const apiHeaders: Record<string, string> = {
+        'Content-Type': 'application/json',
+        ...(token ? { 'Authorization': `Bearer ${token}` } : {}),
+        ...(subdomain ? { 'x-tenant-subdomain': subdomain } : {}),
+      };
+
+      fetch(`${apiHost}/api/v1/material-requisitions`, {
+        method: 'POST',
+        headers: apiHeaders,
+        body: JSON.stringify({
+          projectId: newMaterialRequest.projectId,
+          itemName: newMaterialRequest.itemName,
+          quantity: parseFloat(String(newMaterialRequest.quantity)) || 1,
+          unit: newMaterialRequest.unit,
+          urgency: newMaterialRequest.urgency,
+        }),
+      })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((backendItem) => {
+          if (backendItem) {
+            setMaterialRequests((prev) => [
+              {
+                ...backendItem,
+                projectName: proj?.name || 'Şantiye',
+                reqNo: backendItem.requisitionNo || `REQ-${backendItem.id?.slice(-5)}`,
+                requestedBy: backendItem.requestedBy?.fullName || newMaterialRequest.requestedBy || 'Saha Şefi',
+                requestDate: backendItem.createdAt,
+              },
+              ...prev,
+            ]);
+          } else {
+            setMaterialRequests((prev) => [created, ...prev]);
+          }
+        })
+        .catch(() => {
+          setMaterialRequests((prev) => [created, ...prev]);
+        });
+
       setShowAddMaterialModal(false);
       setNewMaterialRequest({ projectId: projects[0]?.id || 'proj-1', itemName: '', quantity: '', unit: 'Ton', urgency: 'Normal', requestedBy: 'Saha Şefi' });
     }

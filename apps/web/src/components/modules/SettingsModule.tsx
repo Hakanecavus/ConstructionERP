@@ -386,8 +386,8 @@ export const SettingsModule: React.FC<SettingsModuleProps> = ({
     requireCompletionPhoto: systemSettings.requireCompletionPhoto,
     overtimeMultiplier: systemSettings.overtimeMultiplier,
     emailNotifications: systemSettings.emailNotifications,
-    companyTitle: systemSettings.companyTitle || 'Esen İnşaat Taahhüt A.Ş.',
-    taxOfficeNo: systemSettings.taxOfficeNo || 'Kadıköy VD - 3829104829',
+    companyTitle: systemSettings.companyTitle || '',
+    taxOfficeNo: systemSettings.taxOfficeNo || '',
     kkdEquipmentTypes: systemSettings.kkdEquipmentTypes || [
       'Baret (Beyaz)',
       'Baret (Sarı)',
@@ -489,8 +489,8 @@ export const SettingsModule: React.FC<SettingsModuleProps> = ({
       requireCompletionPhoto: systemSettings.requireCompletionPhoto,
       overtimeMultiplier: systemSettings.overtimeMultiplier,
       emailNotifications: systemSettings.emailNotifications,
-      companyTitle: systemSettings.companyTitle || 'Esen İnşaat Taahhüt A.Ş.',
-      taxOfficeNo: systemSettings.taxOfficeNo || 'Kadıköy VD - 3829104829',
+      companyTitle: systemSettings.companyTitle || '',
+      taxOfficeNo: systemSettings.taxOfficeNo || '',
       kkdEquipmentTypes: systemSettings.kkdEquipmentTypes || [
         'Baret (Beyaz)',
         'Baret (Sarı)',

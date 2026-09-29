@@ -12,9 +12,10 @@ class LoginScreen extends StatefulWidget {
 }
 
 class _LoginScreenState extends State<LoginScreen> {
-  final _urlController = TextEditingController(text: 'http://cavus-insaat.lvh.me:3000/');
+  final _urlController = TextEditingController(text: 'http://127.0.0.1:3001/');
   final _emailController = TextEditingController(text: '');
   final _passwordController = TextEditingController(text: '');
+  String? _localValidationError;
 
   String _extractSubdomain(String input) {
     String text = input.trim().toLowerCase();
@@ -29,18 +30,31 @@ class _LoginScreenState extends State<LoginScreen> {
     } else if (parts.isNotEmpty && !parts[0].contains('localhost') && !parts[0].contains('127.0.0.1')) {
       return parts[0];
     }
-    return 'cavus-insaat';
+    return '';
   }
 
   void _handleLogin() async {
-    final auth = Provider.of<AuthProvider>(context, listen: false);
+    setState(() => _localValidationError = null);
+    final email = _emailController.text.trim();
+    final password = _passwordController.text.trim();
     final rawInput = _urlController.text.trim();
+
+    if (email.isEmpty || password.isEmpty) {
+      setState(() {
+        _localValidationError = 'Lütfen e-posta adresinizi ve şifrenizi girin.';
+      });
+      return;
+    }
+
+    final auth = Provider.of<AuthProvider>(context, listen: false);
+    auth.clearError();
     final tenantSlug = _extractSubdomain(rawInput);
 
     final success = await auth.login(
-      _emailController.text.trim(),
-      _passwordController.text.trim(),
+      email,
+      password,
       tenantSlug,
+      serverUrl: rawInput.isEmpty ? 'http://127.0.0.1:3001' : rawInput,
     );
 
     if (success && mounted) {
@@ -53,6 +67,7 @@ class _LoginScreenState extends State<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     final auth = Provider.of<AuthProvider>(context);
+    final displayedError = _localValidationError ?? auth.errorMessage;
 
     return Scaffold(
       backgroundColor: AppTheme.bgDark,
@@ -122,7 +137,33 @@ class _LoginScreenState extends State<LoginScreen> {
                           fontWeight: FontWeight.w600,
                         ),
                       ),
-                      const SizedBox(height: 28),
+                      const SizedBox(height: 24),
+
+                      // ERROR BANNER IF PRESENT
+                      if (displayedError != null) ...[
+                        Container(
+                          padding: const EdgeInsets.all(12),
+                          decoration: BoxDecoration(
+                            color: Colors.redAccent.withValues(alpha: 0.15),
+                            borderRadius: BorderRadius.circular(14),
+                            border: Border.all(color: Colors.redAccent, width: 1.2),
+                          ),
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Icon(Icons.error_outline_rounded, color: Colors.redAccent, size: 20),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  displayedError,
+                                  style: const TextStyle(color: Colors.redAccent, fontSize: 12, fontWeight: FontWeight.bold, height: 1.3),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                      ],
 
                       // SERVER URL / TENANT INPUT
                       const Text(
@@ -138,7 +179,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         controller: _urlController,
                         style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: AppTheme.primarySky),
                         decoration: const InputDecoration(
-                          hintText: 'http://cavus-insaat.lvh.me:3000/',
+                          hintText: 'http://127.0.0.1:3001/',
                           prefixIcon: Icon(Icons.language_rounded, color: AppTheme.primarySky, size: 20),
                         ),
                       ),

@@ -107,78 +107,10 @@ export default function SaaSAdminBackofficeApp() {
   };
 
   // SaaS Tenants Initial State
-  const [tenants, setTenants] = useState<TenantCompany[]>([
-    {
-      id: 'tenant-1',
-      name: 'Esen İnşaat Taahhüt A.Ş.',
-      subdomain: 'esen-insaat-taahhut.erp.com',
-      dbName: 'construction_erp_tenant_esen_insaat_taahhut',
-      adminEmail: 'hakan.cavus@eseninsaat.com',
-      adminName: 'Hakan Çavuş',
-      plan: 'ENTERPRISE',
-      mrr: 25000,
-      licenseStartDate: '2026-01-01',
-      licenseEndDate: '2026-12-31',
-      activeUsersCount: 14,
-      activeProjectsCount: 2,
-      maxProjectsAllowed: 999,
-      status: 'ACTIVE',
-    },
-    {
-      id: 'tenant-2',
-      name: 'Özdemir Yapı & İnşaat Ltd. Şti.',
-      subdomain: 'ozdemir-yapi-insaat.erp.com',
-      dbName: 'construction_erp_tenant_ozdemir_yapi_insaat',
-      adminEmail: 'ahmet@ozdemirinsaat.com',
-      adminName: 'Ahmet Özdemir',
-      plan: 'PROFESSIONAL',
-      mrr: 12500,
-      licenseStartDate: '2025-09-15',
-      licenseEndDate: '2026-09-15',
-      activeUsersCount: 6,
-      activeProjectsCount: 1,
-      maxProjectsAllowed: 10,
-      status: 'ACTIVE',
-    },
-    {
-      id: 'tenant-3',
-      name: 'Yılmaz Mimarlık & Taahhüt',
-      subdomain: 'yilmaz-mimarlik-taahhut.erp.com',
-      dbName: 'construction_erp_tenant_yilmaz_mimarlik_taahhut',
-      adminEmail: 'zeynep@yilmazmimarlik.com',
-      adminName: 'Zeynep Yılmaz',
-      plan: 'STARTER',
-      mrr: 5000,
-      licenseStartDate: '2025-10-01',
-      licenseEndDate: '2026-09-30',
-      activeUsersCount: 3,
-      activeProjectsCount: 1,
-      maxProjectsAllowed: 1,
-      status: 'EXPIRING',
-    },
-  ]);
+  const [tenants, setTenants] = useState<TenantCompany[]>([]);
 
   // SaaS Promo Coupons Initial State
-  const [coupons, setCoupons] = useState<CouponCode[]>([
-    {
-      id: 'coup-1',
-      code: 'INSAAT2026',
-      discountPercentage: 20,
-      maxUsages: 50,
-      currentUsages: 12,
-      expiryDate: '2026-12-31',
-      isActive: true,
-    },
-    {
-      id: 'coup-2',
-      code: 'LANSMAN50',
-      discountPercentage: 50,
-      maxUsages: 10,
-      currentUsages: 8,
-      expiryDate: '2026-09-30',
-      isActive: true,
-    },
-  ]);
+  const [coupons, setCoupons] = useState<CouponCode[]>([]);
 
   const [plans, setPlans] = useState<SaaSPlanItem[]>([]);
 
@@ -192,7 +124,7 @@ export default function SaaSAdminBackofficeApp() {
       })
         .then((res) => res.json())
         .then((data) => {
-          if (Array.isArray(data) && data.length > 0) {
+          if (Array.isArray(data)) {
             setTenants(data);
           }
         })

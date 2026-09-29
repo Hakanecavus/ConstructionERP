@@ -11,6 +11,8 @@ import { TasksModule } from './tasks/tasks.module';
 import { AdminModule } from './admin/admin.module';
 import { TenantsModule } from './tenants/tenants.module';
 import { PlansModule } from './plans/plans.module';
+import { HseInspectionsModule } from './hse-inspections/hse-inspections.module';
+import { InventoryItemsModule } from './inventory-items/inventory-items.module';
 import { TenantResolverMiddleware } from './auth/tenant-resolver.middleware';
 import { RateLimiterMiddleware } from './auth/rate-limiter.middleware';
 
@@ -28,6 +30,8 @@ import { RateLimiterMiddleware } from './auth/rate-limiter.middleware';
     AdminModule,
     TenantsModule,
     PlansModule,
+    HseInspectionsModule,
+    InventoryItemsModule,
   ],
   providers: [RateLimiterMiddleware],
 })

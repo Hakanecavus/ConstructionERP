@@ -79,6 +79,7 @@ model Tenant {
   personnel             Personnel[]
   attendances           Attendance[]
   tasks                 Task[]
+  hseInspections        HseInspection[]
 
   @@map("tenants")
 }
@@ -133,6 +134,7 @@ model Project {
   personnel            Personnel[]
   attendances          Attendance[]
   tasks                Task[]
+  hseInspections       HseInspection[]
 
   @@index([tenantId])
   @@map("projects")
@@ -342,3 +344,25 @@ model UpgradeRequest {
 
   @@map("upgrade_requests")
 }
+
+model HseInspection {
+  id             String   @id @default(uuid())
+  tenantId       String
+  projectId      String?
+  title          String
+  category       String
+  riskLevel      String   @default("ORTA")
+  location       String
+  inspector      String
+  actionRequired String?
+  status         String   @default("OPEN")
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  tenant  Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  project Project? @relation(fields: [projectId], references: [id], onDelete: SetNull)
+
+  @@index([tenantId])
+  @@map("hse_inspections")
+}
+

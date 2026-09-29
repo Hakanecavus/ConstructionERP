@@ -1,37 +1,44 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../core/responsive/adaptive_layout.dart';
 import '../core/theme/app_theme.dart';
 import '../models/field_models.dart';
+import '../providers/auth_provider.dart';
 import '../providers/field_data_provider.dart';
 
-class ConcreteSlipsScreen extends StatelessWidget {
+class ConcreteSlipsScreen extends StatefulWidget {
   const ConcreteSlipsScreen({super.key});
 
+  @override
+  State<ConcreteSlipsScreen> createState() => _ConcreteSlipsScreenState();
+}
+
+class _ConcreteSlipsScreenState extends State<ConcreteSlipsScreen> {
+  ConcreteSlipModel? _selectedSlip;
+
   void _showAddSlipDialog(BuildContext context) {
-    final slipNoCtrl = TextEditingController(text: 'IRS-2026-${100 + DateTime.now().second}');
-    final companyCtrl = TextEditingController(text: 'Şahin Beton Çözümleri');
-    final volumeCtrl = TextEditingController(text: '12.5');
-    final locationCtrl = TextEditingController(text: 'Blok A - 3. Kat Tabliye');
-    final slumpCtrl = TextEditingController(text: 'S4 (18 cm)');
+    final slipNoCtrl = TextEditingController();
+    final companyCtrl = TextEditingController();
+    final volumeCtrl = TextEditingController();
+    final locationCtrl = TextEditingController();
+    final slumpCtrl = TextEditingController(text: 'S4');
+    final mixerPlateCtrl = TextEditingController();
+    final pumpPlateCtrl = TextEditingController();
     String selectedClass = 'C35';
 
-    showModalBottomSheet(
+    AdaptiveDialog.show(
       context: context,
-      isScrollControlled: true,
-      backgroundColor: AppTheme.cardDark,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-      ),
-      builder: (ctx) {
-        return StatefulBuilder(
+      maxWidth: 600,
+      child: Container(
+        padding: const EdgeInsets.all(24),
+        decoration: BoxDecoration(
+          color: AppTheme.cardDark,
+          borderRadius: BorderRadius.circular(24),
+          border: Border.all(color: AppTheme.cardDarkBorder),
+        ),
+        child: StatefulBuilder(
           builder: (context, setModalState) {
-            return Padding(
-              padding: EdgeInsets.only(
-                left: 20,
-                right: 20,
-                top: 20,
-                bottom: MediaQuery.of(context).viewInsets.bottom + 20,
-              ),
+            return SingleChildScrollView(
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -64,7 +71,7 @@ class ConcreteSlipsScreen extends StatelessWidget {
                       Expanded(
                         child: DropdownButtonFormField<String>(
                           isExpanded: true,
-                          initialValue: selectedClass,
+                          value: selectedClass,
                           decoration: const InputDecoration(labelText: 'Beton Sınıfı'),
                           dropdownColor: AppTheme.cardDark,
                           items: ['C25', 'C30', 'C35', 'C40', 'C45'].map((c) {
@@ -105,41 +112,34 @@ class ConcreteSlipsScreen extends StatelessWidget {
                   ),
                   const SizedBox(height: 12),
 
+                  Row(
+                    children: [
+                      Expanded(
+                        child: TextField(
+                          controller: mixerPlateCtrl,
+                          decoration: const InputDecoration(labelText: 'Mikser Plaka', hintText: '34 XYZ 123'),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: TextField(
+                          controller: pumpPlateCtrl,
+                          decoration: const InputDecoration(labelText: 'Pompa Plaka', hintText: '34 ABC 456'),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+
                   TextField(
                     controller: locationCtrl,
                     decoration: const InputDecoration(labelText: 'Döküm Yapılan Yer / Eleman'),
                   ),
                   const SizedBox(height: 16),
 
-                  // CAMERA PHOTO CAPTURE PREVIEW BANNER
-                  Container(
-                    padding: const EdgeInsets.all(14),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFF0F172A),
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: AppTheme.primarySky.withValues(alpha: 0.3)),
-                    ),
-                    child: Row(
-                      children: [
-                        const Icon(Icons.add_a_photo_rounded, color: AppTheme.primarySky, size: 24),
-                        const SizedBox(width: 12),
-                        const Expanded(
-                          child: Text(
-                            'İrsaliye Fişinin Fotoğrafını Çek',
-                            style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.white),
-                          ),
-                        ),
-                        TextButton(
-                          onPressed: () {},
-                          child: const Text('Foto Ekle', style: TextStyle(color: AppTheme.primarySky, fontWeight: FontWeight.bold)),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 20),
-
                   ElevatedButton(
                     onPressed: () {
+                      final auth = Provider.of<AuthProvider>(context, listen: false);
                       final newSlip = ConcreteSlipModel(
                         id: 'slip-${DateTime.now().millisecondsSinceEpoch}',
                         slipNo: slipNoCtrl.text.trim(),
@@ -148,10 +148,17 @@ class ConcreteSlipsScreen extends StatelessWidget {
                         volumeM3: double.tryParse(volumeCtrl.text.trim()) ?? 12.0,
                         castingLocation: locationCtrl.text.trim(),
                         slump: slumpCtrl.text.trim(),
-                        date: '2026-09-06',
+                        date: DateTime.now().toString().split(' ')[0],
                         status: 'ONAYLANDI',
+                        mixerPlate: mixerPlateCtrl.text.trim(),
+                        pumpPlate: pumpPlateCtrl.text.trim(),
                       );
-                      Provider.of<FieldDataProvider>(context, listen: false).addConcreteSlip(newSlip);
+                      Provider.of<FieldDataProvider>(context, listen: false).addConcreteSlip(
+                        newSlip,
+                        auth.apiBaseUrl,
+                        auth.currentUser?.token ?? '',
+                        auth.selectedTenantSlug,
+                      );
                       Navigator.pop(context);
                     },
                     style: ElevatedButton.styleFrom(
@@ -164,8 +171,8 @@ class ConcreteSlipsScreen extends StatelessWidget {
               ),
             );
           },
-        );
-      },
+        ),
+      ),
     );
   }
 
@@ -173,8 +180,14 @@ class ConcreteSlipsScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final fieldData = Provider.of<FieldDataProvider>(context);
     final slips = fieldData.concreteSlips;
+    final isTablet = ResponsiveLayout.isTablet(context);
 
-    return Scaffold(
+    if (_selectedSlip == null && slips.isNotEmpty) {
+      _selectedSlip = slips.first;
+    }
+
+    Widget listWidget = Scaffold(
+      backgroundColor: AppTheme.bgDark,
       appBar: AppBar(
         title: const Text('🚛 Beton Fişleri & Pompa İrsaliyeleri'),
         actions: [
@@ -184,95 +197,192 @@ class ConcreteSlipsScreen extends StatelessWidget {
           ),
         ],
       ),
-      body: ListView.builder(
-        padding: const EdgeInsets.all(16),
-        itemCount: slips.length,
-        itemBuilder: (context, index) {
-          final slip = slips[index];
-          return Card(
-            margin: const EdgeInsets.only(bottom: 12),
-            child: Padding(
+      body: slips.isEmpty
+          ? const Center(child: Text('Henüz beton irsaliyesi eklenmedi.', style: TextStyle(color: Color(0xFF94A3B8))))
+          : ListView.builder(
               padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Expanded(
-                        child: Row(
-                          children: [
-                            Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                              decoration: BoxDecoration(
-                                color: AppTheme.primarySky.withValues(alpha: 0.15),
-                                borderRadius: BorderRadius.circular(8),
+              itemCount: slips.length,
+              itemBuilder: (context, index) {
+                final slip = slips[index];
+                final isSelected = isTablet && _selectedSlip?.id == slip.id;
+
+                return Card(
+                  color: isSelected ? AppTheme.primarySky.withValues(alpha: 0.15) : AppTheme.cardDark,
+                  margin: const EdgeInsets.only(bottom: 12),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16),
+                    side: BorderSide(
+                      color: isSelected ? AppTheme.primarySky : AppTheme.cardDarkBorder,
+                      width: isSelected ? 2 : 1,
+                    ),
+                  ),
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(16),
+                    onTap: () {
+                      setState(() => _selectedSlip = slip);
+                      if (!isTablet) {
+                        _showDetailBottomSheet(context, slip);
+                      }
+                    },
+                    child: Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Expanded(
+                                child: Row(
+                                  children: [
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                                      decoration: BoxDecoration(
+                                        color: AppTheme.primarySky.withValues(alpha: 0.15),
+                                        borderRadius: BorderRadius.circular(8),
+                                      ),
+                                      child: Text(
+                                        slip.concreteClass,
+                                        style: const TextStyle(fontWeight: FontWeight.w900, color: AppTheme.primarySky, fontSize: 13),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 8),
+                                    Expanded(
+                                      child: Text(
+                                        slip.slipNo,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: Colors.white),
+                                      ),
+                                    ),
+                                  ],
+                                ),
                               ),
-                              child: Text(
-                                slip.concreteClass,
-                                style: const TextStyle(fontWeight: FontWeight.w900, color: AppTheme.primarySky, fontSize: 13),
+                              Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                                decoration: BoxDecoration(
+                                  color: AppTheme.successGreen.withValues(alpha: 0.15),
+                                  borderRadius: BorderRadius.circular(20),
+                                ),
+                                child: Text(
+                                  '✅ ${slip.status}',
+                                  style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: AppTheme.successGreen),
+                                ),
                               ),
-                            ),
-                            const SizedBox(width: 8),
-                            Expanded(
-                              child: Text(
-                                slip.slipNo,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: Colors.white),
-                              ),
-                            ),
-                          ],
-                        ),
+                            ],
+                          ),
+                          const SizedBox(height: 10),
+                          Text(
+                            '🏭 Santral: ${slip.concreteCompany}',
+                            style: const TextStyle(fontSize: 12, color: Color(0xFFCBD5E1), fontWeight: FontWeight.w600),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            '📍 Döküm Yeri: ${slip.castingLocation}',
+                            style: const TextStyle(fontSize: 12, color: Color(0xFF94A3B8)),
+                          ),
+                        ],
                       ),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                        decoration: BoxDecoration(
-                          color: AppTheme.successGreen.withValues(alpha: 0.15),
-                          borderRadius: BorderRadius.circular(20),
-                        ),
-                        child: Text(
-                          '✅ ${slip.status}',
-                          style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: AppTheme.successGreen),
-                        ),
-                      ),
-                    ],
+                    ),
                   ),
-                  const SizedBox(height: 10),
-                  Text(
-                    '🏭 Santral: ${slip.concreteCompany}',
-                    style: const TextStyle(fontSize: 12, color: Color(0xFFCBD5E1), fontWeight: FontWeight.w600),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    '📍 Döküm Yeri: ${slip.castingLocation}',
-                    style: const TextStyle(fontSize: 12, color: Color(0xFF94A3B8)),
-                  ),
-                  const SizedBox(height: 10),
-                  const Divider(color: AppTheme.cardDarkBorder),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(
-                        'Döküm Hacmi: ${slip.volumeM3} m³',
-                        style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w900, color: AppTheme.primarySky),
-                      ),
-                      Text(
-                        'Slump: ${slip.slump}',
-                        style: const TextStyle(fontSize: 11, color: Color(0xFF94A3B8), fontWeight: FontWeight.w600),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
+                );
+              },
             ),
-          );
-        },
-      ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _showAddSlipDialog(context),
         backgroundColor: AppTheme.primarySky,
         icon: const Icon(Icons.add_rounded, color: Colors.white),
         label: const Text('Yeni Fiş Ekle', style: TextStyle(fontWeight: FontWeight.bold, color: Colors.white)),
+      ),
+    );
+
+    Widget detailWidget = Container(
+      color: AppTheme.bgDark,
+      padding: const EdgeInsets.all(20),
+      child: _selectedSlip == null
+          ? const Center(child: Text('Detay görüntülemek için soldaki listeden irsaliye seçin', style: TextStyle(color: Color(0xFF94A3B8))))
+          : _buildDetailPanel(_selectedSlip!),
+    );
+
+    return MasterDetailLayout(
+      listWidget: listWidget,
+      detailWidget: detailWidget,
+      listFlex: 2,
+      detailFlex: 3,
+    );
+  }
+
+  void _showDetailBottomSheet(BuildContext context, ConcreteSlipModel slip) {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: AppTheme.bgDark,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+      builder: (ctx) => Padding(
+        padding: const EdgeInsets.all(20.0),
+        child: SingleChildScrollView(child: _buildDetailPanel(slip)),
+      ),
+    );
+  }
+
+  Widget _buildDetailPanel(ConcreteSlipModel slip) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text('İrsaliye: ${slip.slipNo}', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.white)),
+            Text(slip.date, style: const TextStyle(color: Color(0xFF94A3B8), fontSize: 12)),
+          ],
+        ),
+        const Divider(height: 24, color: AppTheme.cardDarkBorder),
+
+        Row(
+          children: [
+            _buildDetailStatCard('Beton Sınıfı', slip.concreteClass, Icons.layers_rounded, AppTheme.primarySky),
+            const SizedBox(width: 10),
+            _buildDetailStatCard('Döküm Hacmi', '${slip.volumeM3} m³', Icons.local_shipping_rounded, AppTheme.successGreen),
+            const SizedBox(width: 10),
+            _buildDetailStatCard('Slump', slip.slump, Icons.straighten_rounded, AppTheme.warningAmber),
+          ],
+        ),
+        const SizedBox(height: 20),
+
+        const Text('🏭 Santral Firması:', style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Colors.white)),
+        const SizedBox(height: 6),
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(color: AppTheme.cardDark, borderRadius: BorderRadius.circular(12), border: Border.all(color: AppTheme.cardDarkBorder)),
+          child: Text(slip.concreteCompany, style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.bold)),
+        ),
+        const SizedBox(height: 14),
+
+        const Text('📍 Döküm Yeri / Eleman:', style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Colors.white)),
+        const SizedBox(height: 6),
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(color: AppTheme.cardDark, borderRadius: BorderRadius.circular(12), border: Border.all(color: AppTheme.cardDarkBorder)),
+          child: Text(slip.castingLocation, style: const TextStyle(color: Colors.white, fontSize: 13)),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildDetailStatCard(String label, String val, IconData icon, Color color) {
+    return Expanded(
+      child: Container(
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(color: AppTheme.cardDark, borderRadius: BorderRadius.circular(14), border: Border.all(color: AppTheme.cardDarkBorder)),
+        child: Column(
+          children: [
+            Icon(icon, color: color, size: 22),
+            const SizedBox(height: 6),
+            Text(label, style: const TextStyle(fontSize: 10, color: Color(0xFF94A3B8)), textAlign: TextAlign.center),
+            const SizedBox(height: 2),
+            Text(val, style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: color), textAlign: TextAlign.center),
+          ],
+        ),
       ),
     );
   }

@@ -1,35 +1,54 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../core/responsive/adaptive_layout.dart';
 import '../core/theme/app_theme.dart';
 import '../models/field_models.dart';
+import '../providers/auth_provider.dart';
 import '../providers/field_data_provider.dart';
 
-class MaterialRequisitionsScreen extends StatelessWidget {
+class MaterialRequisitionsScreen extends StatefulWidget {
   const MaterialRequisitionsScreen({super.key});
 
+  @override
+  State<MaterialRequisitionsScreen> createState() => _MaterialRequisitionsScreenState();
+}
+
+class _MaterialRequisitionsScreenState extends State<MaterialRequisitionsScreen> {
+  MaterialRequisitionModel? _selectedReq;
+
   void _showAddReqDialog(BuildContext context) {
-    final titleCtrl = TextEditingController();
-    final qtyCtrl = TextEditingController(text: '10 Ton');
-    final nameCtrl = TextEditingController(text: 'Hakan Emre Çavuş (Saha Müh.)');
+    final auth = Provider.of<AuthProvider>(context, listen: false);
+    final fieldData = Provider.of<FieldDataProvider>(context, listen: false);
+
+    final catalogItems = fieldData.catalogItems;
+    bool isCustomItem = false;
+    String selectedCatalogItem = catalogItems.first['name']!;
+    final customTitleCtrl = TextEditingController();
+    final qtyCtrl = TextEditingController();
+
+    final List<String> personnelOptions = fieldData.personnelList.isNotEmpty
+        ? fieldData.personnelList.map((p) {
+            final name = p['name'] ?? '';
+            final role = p['role'] ?? '';
+            return role.isNotEmpty ? '$name ($role)' : name;
+          }).where((s) => s.isNotEmpty).toList()
+        : <String>[auth.currentUser?.fullName ?? 'Saha Şefi', 'Ahmet Yılmaz (Kalıpçı Usta)', 'Mehmet Kaya (Demirci Usta)'];
+    String selectedRequestedBy = personnelOptions.first;
     String selectedUrgency = 'HIGH';
 
-    showModalBottomSheet(
+    AdaptiveDialog.show(
       context: context,
-      isScrollControlled: true,
-      backgroundColor: AppTheme.cardDark,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-      ),
-      builder: (ctx) {
-        return StatefulBuilder(
+      maxWidth: 600,
+      child: Container(
+        padding: const EdgeInsets.all(20),
+        decoration: BoxDecoration(
+          color: AppTheme.cardDark,
+          borderRadius: BorderRadius.circular(24),
+          border: Border.all(color: AppTheme.cardDarkBorder),
+        ),
+        child: StatefulBuilder(
           builder: (context, setModalState) {
-            return Padding(
-              padding: EdgeInsets.only(
-                left: 20,
-                right: 20,
-                top: 20,
-                bottom: MediaQuery.of(context).viewInsets.bottom + 20,
-              ),
+            return SingleChildScrollView(
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -50,13 +69,62 @@ class MaterialRequisitionsScreen extends StatelessWidget {
                   const Divider(color: AppTheme.cardDarkBorder),
                   const SizedBox(height: 10),
 
-                  TextField(
-                    controller: titleCtrl,
-                    decoration: const InputDecoration(
-                      labelText: 'İstenen Malzeme Adı',
-                      hintText: 'Örn: Ø14 S420 Nervürlü Demir / Plywood 18mm',
-                    ),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      const Text('İstenen Malzeme Tanımı', style: TextStyle(color: Color(0xFF94A3B8), fontSize: 12, fontWeight: FontWeight.bold)),
+                      TextButton.icon(
+                        onPressed: () {
+                          setModalState(() {
+                            isCustomItem = !isCustomItem;
+                          });
+                        },
+                        icon: Icon(isCustomItem ? Icons.list_alt_rounded : Icons.add_circle_outline_rounded, size: 16, color: AppTheme.primarySky),
+                        label: Text(
+                          isCustomItem ? '📋 Kataloğa Dön' : '+ Özel Kalem Gir',
+                          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppTheme.primarySky),
+                        ),
+                        style: TextButton.styleFrom(padding: EdgeInsets.zero, minimumSize: const Size(50, 30)),
+                      ),
+                    ],
                   ),
+                  const SizedBox(height: 4),
+
+                  if (!isCustomItem)
+                    DropdownButtonFormField<String>(
+                      initialValue: catalogItems.any((i) => i['name'] == selectedCatalogItem) ? selectedCatalogItem : catalogItems.first['name'],
+                      isExpanded: true,
+                      dropdownColor: AppTheme.cardDark,
+                      style: const TextStyle(color: Colors.white, fontSize: 13),
+                      decoration: const InputDecoration(
+                        labelText: 'Sistem Malzeme Kataloğu',
+                        prefixIcon: Icon(Icons.inventory_2_rounded, color: AppTheme.primarySky, size: 18),
+                        contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                      ),
+                      items: catalogItems.map((item) {
+                        return DropdownMenuItem<String>(
+                          value: item['name'],
+                          child: Text('${item['name']} (${item['unit']})', overflow: TextOverflow.ellipsis),
+                        );
+                      }).toList(),
+                      onChanged: (val) {
+                        if (val != null) {
+                          setModalState(() => selectedCatalogItem = val);
+                        }
+                      },
+                    )
+                  else
+                    TextField(
+                      controller: customTitleCtrl,
+                      style: const TextStyle(fontSize: 13),
+                      decoration: const InputDecoration(
+                        labelText: 'Özel Malzeme / Kalem Adı',
+                        hintText: 'Örn: Özel Ebat Yalıtım Panosu',
+                        prefixIcon: Icon(Icons.edit_note_rounded, color: Colors.amberAccent, size: 18),
+                        contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                      ),
+                    ),
+
                   const SizedBox(height: 12),
 
                   Row(
@@ -64,16 +132,25 @@ class MaterialRequisitionsScreen extends StatelessWidget {
                       Expanded(
                         child: TextField(
                           controller: qtyCtrl,
-                          decoration: const InputDecoration(labelText: 'İstenen Miktar'),
+                          style: const TextStyle(fontSize: 13),
+                          decoration: const InputDecoration(
+                            labelText: 'İstenen Miktar',
+                            hintText: 'Örn: 25 Ton / 100 m³',
+                            contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                          ),
                         ),
                       ),
-                      const SizedBox(width: 12),
+                      const SizedBox(width: 10),
                       Expanded(
                         child: DropdownButtonFormField<String>(
                           isExpanded: true,
                           initialValue: selectedUrgency,
-                          decoration: const InputDecoration(labelText: 'Aciliyet Seviyesi'),
+                          decoration: const InputDecoration(
+                            labelText: 'Aciliyet Seviyesi',
+                            contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                          ),
                           dropdownColor: AppTheme.cardDark,
+                          style: const TextStyle(color: Colors.white, fontSize: 13),
                           items: const [
                             DropdownMenuItem(value: 'HIGH', child: Text('⚡ ACİL İMALAT', style: TextStyle(color: AppTheme.primaryRose, fontWeight: FontWeight.bold), overflow: TextOverflow.ellipsis)),
                             DropdownMenuItem(value: 'NORMAL', child: Text('🔹 NORMAL STOK', style: TextStyle(color: AppTheme.primarySky, fontWeight: FontWeight.bold), overflow: TextOverflow.ellipsis)),
@@ -87,26 +164,50 @@ class MaterialRequisitionsScreen extends StatelessWidget {
                   ),
                   const SizedBox(height: 12),
 
-                  TextField(
-                    controller: nameCtrl,
-                    decoration: const InputDecoration(labelText: 'Talebi Açan Saha Mühendisi / Şef'),
+                  DropdownButtonFormField<String>(
+                    initialValue: personnelOptions.contains(selectedRequestedBy) ? selectedRequestedBy : personnelOptions.first,
+                    isExpanded: true,
+                    dropdownColor: AppTheme.cardDark,
+                    style: const TextStyle(color: Colors.white, fontSize: 13),
+                    decoration: const InputDecoration(
+                      labelText: 'Talebi Açan Saha Mühendisi / Personel',
+                      prefixIcon: Icon(Icons.person_outline_rounded, color: AppTheme.primaryIndigo, size: 18),
+                      contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                    ),
+                    items: personnelOptions.map((p) {
+                      return DropdownMenuItem<String>(
+                        value: p,
+                        child: Text(p, overflow: TextOverflow.ellipsis),
+                      );
+                    }).toList(),
+                    onChanged: (val) {
+                      if (val != null) {
+                        setModalState(() => selectedRequestedBy = val);
+                      }
+                    },
                   ),
                   const SizedBox(height: 20),
 
                   ElevatedButton(
                     onPressed: () {
-                      if (titleCtrl.text.trim().isEmpty) return;
+                      final itemTitle = isCustomItem ? customTitleCtrl.text.trim() : selectedCatalogItem;
+                      if (itemTitle.isEmpty) return;
 
                       final newReq = MaterialRequisitionModel(
                         id: 'mat-${DateTime.now().millisecondsSinceEpoch}',
-                        itemTitle: titleCtrl.text.trim(),
-                        quantity: qtyCtrl.text.trim(),
+                        itemTitle: itemTitle,
+                        quantity: qtyCtrl.text.trim().isEmpty ? '1 Miktar' : qtyCtrl.text.trim(),
                         urgency: selectedUrgency,
-                        requestedBy: nameCtrl.text.trim(),
-                        date: '2026-09-06',
+                        requestedBy: selectedRequestedBy,
+                        date: DateTime.now().toString().split(' ')[0],
                         status: 'PENDING',
                       );
-                      Provider.of<FieldDataProvider>(context, listen: false).addMaterialRequisition(newReq);
+                      Provider.of<FieldDataProvider>(context, listen: false).addMaterialRequisition(
+                        newReq,
+                        auth.apiBaseUrl,
+                        auth.currentUser?.token ?? '',
+                        auth.selectedTenantSlug,
+                      );
                       Navigator.pop(context);
                     },
                     style: ElevatedButton.styleFrom(
@@ -119,8 +220,8 @@ class MaterialRequisitionsScreen extends StatelessWidget {
               ),
             );
           },
-        );
-      },
+        ),
+      ),
     );
   }
 
@@ -128,10 +229,16 @@ class MaterialRequisitionsScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final fieldData = Provider.of<FieldDataProvider>(context);
     final reqs = fieldData.materialRequisitions;
+    final isTablet = ResponsiveLayout.isTablet(context);
 
-    return Scaffold(
+    if (_selectedReq == null && reqs.isNotEmpty) {
+      _selectedReq = reqs.first;
+    }
+
+    Widget listWidget = Scaffold(
+      backgroundColor: AppTheme.bgDark,
       appBar: AppBar(
-        title: const Text('📦 Saha Malzeme Talepleri (Requisitions)'),
+        title: const Text('📦 Saha Malzeme Talepleri'),
         actions: [
           IconButton(
             icon: const Icon(Icons.add_shopping_cart_rounded, color: AppTheme.primaryIndigo, size: 26),
@@ -139,79 +246,187 @@ class MaterialRequisitionsScreen extends StatelessWidget {
           ),
         ],
       ),
-      body: ListView.builder(
-        padding: const EdgeInsets.all(16),
-        itemCount: reqs.length,
-        itemBuilder: (context, index) {
-          final req = reqs[index];
-          final isHigh = req.urgency == 'HIGH';
-
-          return Card(
-            margin: const EdgeInsets.only(bottom: 12),
-            child: Padding(
+      body: reqs.isEmpty
+          ? const Center(child: Text('Henüz malzeme talebi bulunmuyor.', style: TextStyle(color: Color(0xFF94A3B8))))
+          : ListView.builder(
               padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                        decoration: BoxDecoration(
-                          color: isHigh ? AppTheme.primaryRose.withValues(alpha: 0.15) : AppTheme.primarySky.withValues(alpha: 0.15),
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: Text(
-                          isHigh ? '⚡ ACİL İMALAT' : '🔹 NORMAL STOK',
-                          style: TextStyle(
-                            fontWeight: FontWeight.w900,
-                            color: isHigh ? AppTheme.primaryRose : AppTheme.primarySky,
-                            fontSize: 10,
+              itemCount: reqs.length,
+              itemBuilder: (context, index) {
+                final req = reqs[index];
+                final isHigh = req.urgency == 'HIGH';
+                final isSelected = isTablet && _selectedReq?.id == req.id;
+
+                return Card(
+                  color: isSelected ? AppTheme.primaryIndigo.withValues(alpha: 0.15) : AppTheme.cardDark,
+                  margin: const EdgeInsets.only(bottom: 12),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16),
+                    side: BorderSide(
+                      color: isSelected ? AppTheme.primaryIndigo : AppTheme.cardDarkBorder,
+                      width: isSelected ? 2 : 1,
+                    ),
+                  ),
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(16),
+                    onTap: () {
+                      setState(() => _selectedReq = req);
+                      if (!isTablet) {
+                        _showDetailBottomSheet(context, req);
+                      }
+                    },
+                    child: Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                                decoration: BoxDecoration(
+                                  color: isHigh ? AppTheme.primaryRose.withValues(alpha: 0.15) : AppTheme.primarySky.withValues(alpha: 0.15),
+                                  borderRadius: BorderRadius.circular(8),
+                                ),
+                                child: Text(
+                                  isHigh ? '⚡ ACİL İMALAT' : '🔹 NORMAL STOK',
+                                  style: TextStyle(
+                                    fontWeight: FontWeight.w900,
+                                    color: isHigh ? AppTheme.primaryRose : AppTheme.primarySky,
+                                    fontSize: 10,
+                                  ),
+                                ),
+                              ),
+                              Text(
+                                req.date,
+                                style: const TextStyle(fontSize: 11, color: Color(0xFF64748B), fontWeight: FontWeight.bold),
+                              ),
+                            ],
                           ),
-                        ),
+                          const SizedBox(height: 10),
+                          Text(
+                            req.itemTitle,
+                            style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w900, color: Colors.white),
+                          ),
+                          const SizedBox(height: 4),
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Text(
+                                'Miktar: ${req.quantity}',
+                                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppTheme.primaryIndigo),
+                              ),
+                              Text(
+                                'Talep Eden: ${req.requestedBy}',
+                                style: const TextStyle(fontSize: 11, color: Color(0xFF94A3B8)),
+                              ),
+                            ],
+                          ),
+                        ],
                       ),
-                      Text(
-                        req.date,
-                        style: const TextStyle(fontSize: 11, color: Color(0xFF64748B), fontWeight: FontWeight.bold),
-                      ),
-                    ],
+                    ),
                   ),
-                  const SizedBox(height: 10),
-                  Text(
-                    req.itemTitle,
-                    style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w900, color: Colors.white),
-                  ),
-                  const SizedBox(height: 4),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(
-                        'Miktar: ${req.quantity}',
-                        style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: AppTheme.primaryIndigo),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          'Talep Eden: ${req.requestedBy}',
-                          textAlign: TextAlign.right,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(fontSize: 11, color: Color(0xFF94A3B8)),
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
+                );
+              },
             ),
-          );
-        },
-      ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _showAddReqDialog(context),
         backgroundColor: AppTheme.primaryIndigo,
         icon: const Icon(Icons.add_rounded, color: Colors.white),
         label: const Text('Talep Aç', style: TextStyle(fontWeight: FontWeight.bold, color: Colors.white)),
+      ),
+    );
+
+    Widget detailWidget = Container(
+      color: AppTheme.bgDark,
+      padding: const EdgeInsets.all(20),
+      child: _selectedReq == null
+          ? const Center(child: Text('Detay görmek için soldaki listeden talep seçin', style: TextStyle(color: Color(0xFF94A3B8))))
+          : _buildDetailPanel(_selectedReq!),
+    );
+
+    return MasterDetailLayout(
+      listWidget: listWidget,
+      detailWidget: detailWidget,
+      listFlex: 2,
+      detailFlex: 3,
+    );
+  }
+
+  void _showDetailBottomSheet(BuildContext context, MaterialRequisitionModel req) {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: AppTheme.bgDark,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+      builder: (ctx) => Padding(
+        padding: const EdgeInsets.all(20.0),
+        child: SingleChildScrollView(child: _buildDetailPanel(req)),
+      ),
+    );
+  }
+
+  Widget _buildDetailPanel(MaterialRequisitionModel req) {
+    final isHigh = req.urgency == 'HIGH';
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Expanded(
+              child: Text(req.itemTitle, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.white)),
+            ),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+              decoration: BoxDecoration(
+                color: isHigh ? AppTheme.primaryRose.withValues(alpha: 0.15) : AppTheme.primarySky.withValues(alpha: 0.15),
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: Text(
+                isHigh ? '⚡ ACİL İMALAT' : '🔹 NORMAL STOK',
+                style: TextStyle(fontWeight: FontWeight.w900, color: isHigh ? AppTheme.primaryRose : AppTheme.primarySky, fontSize: 10),
+              ),
+            ),
+          ],
+        ),
+        const Divider(height: 24, color: AppTheme.cardDarkBorder),
+
+        Row(
+          children: [
+            _buildDetailStatCard('Talep Edilen Miktar', req.quantity, Icons.numbers_rounded, AppTheme.primaryIndigo),
+            const SizedBox(width: 10),
+            _buildDetailStatCard('Talep Eden', req.requestedBy, Icons.person_rounded, AppTheme.primarySky),
+          ],
+        ),
+        const SizedBox(height: 20),
+
+        const Text('📅 Talep Tarihi:', style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Colors.white)),
+        const SizedBox(height: 6),
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(color: AppTheme.cardDark, borderRadius: BorderRadius.circular(12), border: Border.all(color: AppTheme.cardDarkBorder)),
+          child: Text(req.date, style: const TextStyle(color: Colors.white, fontSize: 13)),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildDetailStatCard(String label, String val, IconData icon, Color color) {
+    return Expanded(
+      child: Container(
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(color: AppTheme.cardDark, borderRadius: BorderRadius.circular(14), border: Border.all(color: AppTheme.cardDarkBorder)),
+        child: Column(
+          children: [
+            Icon(icon, color: color, size: 22),
+            const SizedBox(height: 6),
+            Text(label, style: const TextStyle(fontSize: 10, color: Color(0xFF94A3B8)), textAlign: TextAlign.center),
+            const SizedBox(height: 2),
+            Text(val, style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: color), textAlign: TextAlign.center),
+          ],
+        ),
       ),
     );
   }

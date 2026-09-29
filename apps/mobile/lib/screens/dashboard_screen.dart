@@ -5,6 +5,8 @@ import '../core/theme/app_theme.dart';
 import '../providers/auth_provider.dart';
 import '../providers/field_data_provider.dart';
 import 'concrete_slips_screen.dart';
+import 'daily_reports_screen.dart';
+import 'field_tasks_screen.dart';
 import 'hse_inspections_screen.dart';
 import 'material_requisitions_screen.dart';
 
@@ -18,8 +20,25 @@ class DashboardScreen extends StatefulWidget {
 class _DashboardScreenState extends State<DashboardScreen> {
   int _currentIndex = 0;
 
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final auth = Provider.of<AuthProvider>(context, listen: false);
+      if (auth.currentUser != null) {
+        Provider.of<FieldDataProvider>(context, listen: false).fetchFieldData(
+          auth.apiBaseUrl,
+          auth.currentUser!.token,
+          auth.selectedTenantSlug,
+        );
+      }
+    });
+  }
+
   final List<Widget> _screens = [
     const FieldOverviewTab(),
+    const DailyReportsScreen(),
+    const FieldTasksScreen(),
     const ConcreteSlipsScreen(),
     const HseInspectionsScreen(),
     const MaterialRequisitionsScreen(),
@@ -41,7 +60,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
               backgroundColor: AppTheme.cardDark,
               indicatorColor: AppTheme.primarySky.withValues(alpha: 0.2),
               extended: MediaQuery.of(context).size.width > 900,
-              minExtendedWidth: 200,
+              minExtendedWidth: 210,
               leading: Padding(
                 padding: const EdgeInsets.symmetric(vertical: 20.0),
                 child: Row(
@@ -69,7 +88,17 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 NavigationRailDestination(
                   icon: Icon(Icons.space_dashboard_outlined),
                   selectedIcon: Icon(Icons.space_dashboard_rounded, color: AppTheme.primarySky),
-                  label: Text('Saha Dashboard'),
+                  label: Text('Saha Özet'),
+                ),
+                NavigationRailDestination(
+                  icon: Icon(Icons.assignment_outlined),
+                  selectedIcon: Icon(Icons.assignment_rounded, color: AppTheme.primarySky),
+                  label: Text('Günlük Raporlar'),
+                ),
+                NavigationRailDestination(
+                  icon: Icon(Icons.checklist_outlined),
+                  selectedIcon: Icon(Icons.checklist_rounded, color: AppTheme.primarySky),
+                  label: Text('Saha Görevleri'),
                 ),
                 NavigationRailDestination(
                   icon: Icon(Icons.local_shipping_outlined),
@@ -110,13 +139,23 @@ class _DashboardScreenState extends State<DashboardScreen> {
           selectedItemColor: AppTheme.primarySky,
           unselectedItemColor: const Color(0xFF64748B),
           type: BottomNavigationBarType.fixed,
-          selectedLabelStyle: const TextStyle(fontWeight: FontWeight.bold, fontSize: 11),
-          unselectedLabelStyle: const TextStyle(fontWeight: FontWeight.w600, fontSize: 10),
+          selectedLabelStyle: const TextStyle(fontWeight: FontWeight.bold, fontSize: 10),
+          unselectedLabelStyle: const TextStyle(fontWeight: FontWeight.w600, fontSize: 9),
           items: const [
             BottomNavigationBarItem(
               icon: Icon(Icons.space_dashboard_outlined),
               activeIcon: Icon(Icons.space_dashboard_rounded),
-              label: 'Dashboard',
+              label: 'Özet',
+            ),
+            BottomNavigationBarItem(
+              icon: Icon(Icons.assignment_outlined),
+              activeIcon: Icon(Icons.assignment_rounded),
+              label: 'Rapor',
+            ),
+            BottomNavigationBarItem(
+              icon: Icon(Icons.checklist_outlined),
+              activeIcon: Icon(Icons.checklist_rounded),
+              label: 'Görevler',
             ),
             BottomNavigationBarItem(
               icon: Icon(Icons.local_shipping_outlined),
@@ -131,7 +170,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
             BottomNavigationBarItem(
               icon: Icon(Icons.inventory_2_outlined),
               activeIcon: Icon(Icons.inventory_2_rounded),
-              label: 'Malzemeler',
+              label: 'Malzeme',
             ),
           ],
         ),

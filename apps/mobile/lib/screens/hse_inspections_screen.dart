@@ -1,35 +1,40 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../core/responsive/adaptive_layout.dart';
 import '../core/theme/app_theme.dart';
 import '../models/field_models.dart';
+import '../providers/auth_provider.dart';
 import '../providers/field_data_provider.dart';
 
-class HseInspectionsScreen extends StatelessWidget {
+class HseInspectionsScreen extends StatefulWidget {
   const HseInspectionsScreen({super.key});
+
+  @override
+  State<HseInspectionsScreen> createState() => _HseInspectionsScreenState();
+}
+
+class _HseInspectionsScreenState extends State<HseInspectionsScreen> {
+  HseInspectionModel? _selectedHse;
 
   void _showAddHseDialog(BuildContext context) {
     final titleCtrl = TextEditingController();
-    final locationCtrl = TextEditingController(text: 'Blok B Dış Cephe İskelesi');
-    final subCtrl = TextEditingController(text: 'Kaya Kalıp & İskele A.Ş.');
+    final locationCtrl = TextEditingController();
+    final subCtrl = TextEditingController();
     String selectedSeverity = 'DANGER';
 
-    showModalBottomSheet(
+    AdaptiveDialog.show(
       context: context,
-      isScrollControlled: true,
-      backgroundColor: AppTheme.cardDark,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-      ),
-      builder: (ctx) {
-        return StatefulBuilder(
+      maxWidth: 600,
+      child: Container(
+        padding: const EdgeInsets.all(24),
+        decoration: BoxDecoration(
+          color: AppTheme.cardDark,
+          borderRadius: BorderRadius.circular(24),
+          border: Border.all(color: AppTheme.cardDarkBorder),
+        ),
+        child: StatefulBuilder(
           builder: (context, setModalState) {
-            return Padding(
-              padding: EdgeInsets.only(
-                left: 20,
-                right: 20,
-                top: 20,
-                bottom: MediaQuery.of(context).viewInsets.bottom + 20,
-              ),
+            return SingleChildScrollView(
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -87,7 +92,6 @@ class HseInspectionsScreen extends StatelessWidget {
                   ),
                   const SizedBox(height: 16),
 
-                  // CAMERA CAPTURE PREVIEW
                   Container(
                     padding: const EdgeInsets.all(14),
                     decoration: BoxDecoration(
@@ -116,18 +120,22 @@ class HseInspectionsScreen extends StatelessWidget {
 
                   ElevatedButton(
                     onPressed: () {
-                      if (titleCtrl.text.trim().isEmpty) return;
-
+                      final auth = Provider.of<AuthProvider>(context, listen: false);
                       final newHse = HseInspectionModel(
                         id: 'hse-${DateTime.now().millisecondsSinceEpoch}',
                         title: titleCtrl.text.trim(),
                         severity: selectedSeverity,
                         location: locationCtrl.text.trim(),
                         assignedSubcontractor: subCtrl.text.trim(),
-                        date: '2026-09-06',
+                        date: DateTime.now().toString().split(' ')[0],
                         status: 'OPEN',
                       );
-                      Provider.of<FieldDataProvider>(context, listen: false).addHseInspection(newHse);
+                      Provider.of<FieldDataProvider>(context, listen: false).addHseInspection(
+                        newHse,
+                        auth.apiBaseUrl,
+                        auth.currentUser?.token ?? '',
+                        auth.selectedTenantSlug,
+                      );
                       Navigator.pop(context);
                     },
                     style: ElevatedButton.styleFrom(
@@ -140,8 +148,8 @@ class HseInspectionsScreen extends StatelessWidget {
               ),
             );
           },
-        );
-      },
+        ),
+      ),
     );
   }
 
@@ -149,8 +157,14 @@ class HseInspectionsScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final fieldData = Provider.of<FieldDataProvider>(context);
     final hseList = fieldData.hseInspections;
+    final isTablet = ResponsiveLayout.isTablet(context);
 
-    return Scaffold(
+    if (_selectedHse == null && hseList.isNotEmpty) {
+      _selectedHse = hseList.first;
+    }
+
+    Widget listWidget = Scaffold(
+      backgroundColor: AppTheme.bgDark,
       appBar: AppBar(
         title: const Text('🤿 İSG Denetim & İhlal Kayıtları'),
         actions: [
@@ -160,70 +174,183 @@ class HseInspectionsScreen extends StatelessWidget {
           ),
         ],
       ),
-      body: ListView.builder(
-        padding: const EdgeInsets.all(16),
-        itemCount: hseList.length,
-        itemBuilder: (context, index) {
-          final hse = hseList[index];
-          final isDanger = hse.severity == 'DANGER';
-
-          return Card(
-            margin: const EdgeInsets.only(bottom: 12),
-            child: Padding(
+      body: hseList.isEmpty
+          ? const Center(child: Text('Açık İSG ihlali kaydı bulunmuyor.', style: TextStyle(color: Color(0xFF94A3B8))))
+          : ListView.builder(
               padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                        decoration: BoxDecoration(
-                          color: isDanger ? Colors.redAccent.withValues(alpha: 0.15) : Colors.orangeAccent.withValues(alpha: 0.15),
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: Text(
-                          isDanger ? '🔴 ACİL RİSK' : '🟠 UYARI',
-                          style: TextStyle(
-                            fontWeight: FontWeight.w900,
-                            color: isDanger ? Colors.redAccent : Colors.orangeAccent,
-                            fontSize: 11,
+              itemCount: hseList.length,
+              itemBuilder: (context, index) {
+                final hse = hseList[index];
+                final isDanger = hse.severity == 'DANGER';
+                final isSelected = isTablet && _selectedHse?.id == hse.id;
+
+                return Card(
+                  color: isSelected ? Colors.redAccent.withValues(alpha: 0.15) : AppTheme.cardDark,
+                  margin: const EdgeInsets.only(bottom: 12),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16),
+                    side: BorderSide(
+                      color: isSelected ? Colors.redAccent : AppTheme.cardDarkBorder,
+                      width: isSelected ? 2 : 1,
+                    ),
+                  ),
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(16),
+                    onTap: () {
+                      setState(() => _selectedHse = hse);
+                      if (!isTablet) {
+                        _showDetailBottomSheet(context, hse);
+                      }
+                    },
+                    child: Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                                decoration: BoxDecoration(
+                                  color: isDanger ? Colors.redAccent.withValues(alpha: 0.15) : Colors.orangeAccent.withValues(alpha: 0.15),
+                                  borderRadius: BorderRadius.circular(8),
+                                ),
+                                child: Text(
+                                  isDanger ? '🔴 ACİL RİSK' : '🟠 UYARI',
+                                  style: TextStyle(
+                                    fontWeight: FontWeight.w900,
+                                    color: isDanger ? Colors.redAccent : Colors.orangeAccent,
+                                    fontSize: 11,
+                                  ),
+                                ),
+                              ),
+                              Text(
+                                hse.date,
+                                style: const TextStyle(fontSize: 11, color: Color(0xFF64748B), fontWeight: FontWeight.bold),
+                              ),
+                            ],
                           ),
-                        ),
+                          const SizedBox(height: 10),
+                          Text(
+                            hse.title,
+                            style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w900, color: Colors.white),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            '📍 Lokasyon: ${hse.location}',
+                            style: const TextStyle(fontSize: 12, color: Color(0xFFCBD5E1)),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            '👷 Taşeron: ${hse.assignedSubcontractor}',
+                            style: const TextStyle(fontSize: 12, color: Color(0xFF94A3B8)),
+                          ),
+                        ],
                       ),
-                      Text(
-                        hse.date,
-                        style: const TextStyle(fontSize: 11, color: Color(0xFF64748B), fontWeight: FontWeight.bold),
-                      ),
-                    ],
+                    ),
                   ),
-                  const SizedBox(height: 10),
-                  Text(
-                    hse.title,
-                    style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w900, color: Colors.white),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    '📍 Lokasyon: ${hse.location}',
-                    style: const TextStyle(fontSize: 12, color: Color(0xFFCBD5E1)),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    '👷 Taşeron: ${hse.assignedSubcontractor}',
-                    style: const TextStyle(fontSize: 12, color: Color(0xFF94A3B8)),
-                  ),
-                ],
-              ),
+                );
+              },
             ),
-          );
-        },
-      ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _showAddHseDialog(context),
         backgroundColor: Colors.redAccent,
         icon: const Icon(Icons.add_rounded, color: Colors.white),
         label: const Text('İhlal Kaydı Aç', style: TextStyle(fontWeight: FontWeight.bold, color: Colors.white)),
+      ),
+    );
+
+    Widget detailWidget = Container(
+      color: AppTheme.bgDark,
+      padding: const EdgeInsets.all(20),
+      child: _selectedHse == null
+          ? const Center(child: Text('Detay görmek için soldaki listeden İSG kaydı seçin', style: TextStyle(color: Color(0xFF94A3B8))))
+          : _buildDetailPanel(_selectedHse!),
+    );
+
+    return MasterDetailLayout(
+      listWidget: listWidget,
+      detailWidget: detailWidget,
+      listFlex: 2,
+      detailFlex: 3,
+    );
+  }
+
+  void _showDetailBottomSheet(BuildContext context, HseInspectionModel hse) {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: AppTheme.bgDark,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+      builder: (ctx) => Padding(
+        padding: const EdgeInsets.all(20.0),
+        child: SingleChildScrollView(child: _buildDetailPanel(hse)),
+      ),
+    );
+  }
+
+  Widget _buildDetailPanel(HseInspectionModel hse) {
+    final isDanger = hse.severity == 'DANGER';
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Expanded(
+              child: Text(hse.title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.white)),
+            ),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+              decoration: BoxDecoration(
+                color: isDanger ? Colors.redAccent.withValues(alpha: 0.15) : Colors.orangeAccent.withValues(alpha: 0.15),
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: Text(
+                isDanger ? '🔴 ACİL RİSK' : '🟠 UYARI',
+                style: TextStyle(fontWeight: FontWeight.w900, color: isDanger ? Colors.redAccent : Colors.orangeAccent, fontSize: 11),
+              ),
+            ),
+          ],
+        ),
+        const Divider(height: 24, color: AppTheme.cardDarkBorder),
+
+        Row(
+          children: [
+            _buildDetailStatCard('Şantiye Lokasyonu', hse.location, Icons.location_on_rounded, AppTheme.primarySky),
+            const SizedBox(width: 10),
+            _buildDetailStatCard('Sorumlu Taşeron', hse.assignedSubcontractor, Icons.engineering_rounded, Colors.amber),
+          ],
+        ),
+        const SizedBox(height: 20),
+
+        const Text('📅 İhlal Tarihi:', style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Colors.white)),
+        const SizedBox(height: 6),
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(color: AppTheme.cardDark, borderRadius: BorderRadius.circular(12), border: Border.all(color: AppTheme.cardDarkBorder)),
+          child: Text(hse.date, style: const TextStyle(color: Colors.white, fontSize: 13)),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildDetailStatCard(String label, String val, IconData icon, Color color) {
+    return Expanded(
+      child: Container(
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(color: AppTheme.cardDark, borderRadius: BorderRadius.circular(14), border: Border.all(color: AppTheme.cardDarkBorder)),
+        child: Column(
+          children: [
+            Icon(icon, color: color, size: 22),
+            const SizedBox(height: 6),
+            Text(label, style: const TextStyle(fontSize: 10, color: Color(0xFF94A3B8)), textAlign: TextAlign.center),
+            const SizedBox(height: 2),
+            Text(val, style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: color), textAlign: TextAlign.center),
+          ],
+        ),
       ),
     );
   }
